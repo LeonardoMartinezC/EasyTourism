@@ -114,8 +114,6 @@ git clone https://github.com/LeonardoMartinezC/EasyTourism.git
 cd EasyTourism
 
 
-
-npm create vite@latest frontend
 # Selecciona React + JavaScript o React + TypeScript
 cd frontend
 npm install
