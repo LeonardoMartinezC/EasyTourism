@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import userRoutes from "./routes/userRoutes.js";
 import walletRoutes from "./routes/walletRoutes.js";
 import clientRoutes from "./routes/clientRoutes.js";
+import productRoutes from "./routes/productRoutes.js";
 import adminRouter from "./routes/admin.js"
 
 const app = express();
@@ -20,5 +21,6 @@ app.use("/admin", adminRouter);
 app.use("/users", userRoutes);
 app.use("/wallets", walletRoutes);
 app.use("/clients", clientRoutes);
+app.use("/products", productRoutes);
 
 export default app;

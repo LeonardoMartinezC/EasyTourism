@@ -11,15 +11,15 @@ const WalletSchema = new mongoose.Schema({
         required: true
     },
     client: {
-        type: Boolean,
+        type: Number,
         default: false
     },
     received: {
-        type: Boolean,
+        type: Number,
         default: false
     },
     sending: {
-        type: Boolean,
+        type: Number,
         default: false
     }
 }, {
