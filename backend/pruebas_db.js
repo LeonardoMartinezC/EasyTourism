@@ -167,8 +167,8 @@ async function main() {
     // const walletId = await createWallet(userId);
     // const clientId = await createClient(walletId);
 
-    console.log("\n🔎 Obteniendo todos los datos:");
-    await getAll();
+    // console.log("\n🔎 Obteniendo todos los datos:");
+    // await getAll();
 
     // console.log("\n🗑️ Eliminando cliente...");
     // await deleteClient(clientId);

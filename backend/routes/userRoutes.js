@@ -14,41 +14,27 @@ router.get("/", async (req, res) => {
     }
 });
 
-// GET un usuario por ID
-router.get("/:id", async (req, res) => {
+// GET encontrar usuario - detecta si es ID o email
+router.get("/:identifier", async (req, res) => {
     try {
-        const user = await User.findById(req.params.id).select("-password");
-        if (!user) return res.status(404).json({ error: "Usuario no encontrado" });
-
-        res.status(200).json(user);
-    } catch (error) {
-        console.error("Error al obtener el usuario:", error);
-        res.status(500).json({ error: "Error al obtener el usuario" });
-    }
-});
-
-// GET por email
-router.get("/:email", async(req, res) => {
-    try {
-        console.log("📧 Email recibido:", req.params.email);
-        console.log("🔍 Buscando en la base de datos...");
+        const { identifier } = req.params;
+        let user;
         
-        const user = await User.findOne({ email: req.params.email });
-        
-        console.log("👤 Usuario encontrado:", user);
-        
-        if (!user) {
-            console.log("❌ Usuario no encontrado");
-            return res.status(404).json({ error:"Usuario no encontrado" });
+        // Si contiene @ es email, sino es ObjectId
+        if (identifier.includes('@')) {
+            console.log("📧 Buscando por email:", identifier);
+            user = await User.findOne({ email: identifier });
+        } else {
+            console.log("🆔 Buscando por ID:", identifier);
+            user = await User.findById(identifier).select("-password");
         }
         
-        console.log("✅ Enviando respuesta exitosa");
+        if (!user) return res.status(404).json({ error: "Usuario no encontrado" });
         res.status(200).json(user);
         
     } catch (error) {
-        console.error("💥 Error en el catch:", error);
-        console.error("💥 Stack trace:", error.stack);
-        res.status(500).json({ error: "Error al buscar usuario", details: error.message });
+        console.error("💥 Error:", error);
+        res.status(500).json({ error: "Error al obtener el usuario" });
     }
 });
 
