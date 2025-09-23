@@ -1,4 +1,3 @@
-// components/MerchantDashboard.js
 import React, { useState } from 'react';
 import './MerchantDashboard.css';
 
@@ -16,6 +15,21 @@ const MerchantDashboard = () => {
   ]);
 
   const [newProduct, setNewProduct] = useState({ name: '', price: '', currency: 'USD' });
+  const [visibleQR, setVisibleQR] = useState(null);
+
+  // Función para generar QR Code usando una API gratuita
+  const generateQRCodeURL = (product) => {
+    const paymentData = {
+      product: product.name,
+      price: product.price,
+      currency: product.currency,
+      merchant: 'Your Store',
+      productId: product.id
+    };
+    
+    const qrData = JSON.stringify(paymentData);
+    return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrData)}`;
+  };
 
   const handleAddProduct = (e) => {
     e.preventDefault();
@@ -34,6 +48,20 @@ const MerchantDashboard = () => {
     setProducts(products.map(product => 
       product.id === productId ? { ...product, qrGenerated: true } : product
     ));
+  };
+
+  const toggleQR = (productId) => {
+    setVisibleQR(visibleQR === productId ? null : productId);
+  };
+
+  const downloadQR = (product) => {
+    const qrURL = generateQRCodeURL(product);
+    const link = document.createElement('a');
+    link.href = qrURL;
+    link.download = `QR-${product.name.replace(/\s+/g, '-')}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (
@@ -76,7 +104,7 @@ const MerchantDashboard = () => {
           <div className="products-section">
             <div className="add-product-form">
               <h3>Add New Product</h3>
-              <form onSubmit={handleAddProduct}>
+              <div className="form-grid">
                 <input
                   type="text"
                   placeholder="Product Name"
@@ -100,33 +128,65 @@ const MerchantDashboard = () => {
                   <option value="EUR">EUR</option>
                   <option value="MXN">MXN</option>
                 </select>
-                <button type="submit">Add Product</button>
-              </form>
+                <button onClick={handleAddProduct}>Add Product</button>
+              </div>
             </div>
 
             <div className="products-list">
               <h3>Your Products</h3>
               {products.map(product => (
-                <div key={product.id} className="product-card">
-                  <div className="product-info">
-                    <h4>{product.name}</h4>
-                    <p>{product.price} {product.currency}</p>
+                <div key={product.id}>
+                  <div className="product-card">
+                    <div className="product-info">
+                      <h4>{product.name}</h4>
+                      <p>{product.price} {product.currency}</p>
+                    </div>
+                    <div className="product-actions">
+                      {product.qrGenerated ? (
+                        <div className="qr-status">
+                          <span className="status-badge completed">QR Generated</span>
+                          <button 
+                            className="view-qr-button"
+                            onClick={() => toggleQR(product.id)}
+                          >
+                            {visibleQR === product.id ? 'Hide QR' : 'View QR'}
+                          </button>
+                          <button 
+                            className="download-qr-button"
+                            onClick={() => downloadQR(product)}
+                          >
+                            Download QR
+                          </button>
+                        </div>
+                      ) : (
+                        <button 
+                          className="generate-qr-button"
+                          onClick={() => generateQR(product.id)}
+                        >
+                          Generate QR Code
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <div className="product-actions">
-                    {product.qrGenerated ? (
-                      <div className="qr-status">
-                        <span className="status-badge completed">QR Generated</span>
-                        <button className="view-qr-button">View QR</button>
+                  
+                  {visibleQR === product.id && product.qrGenerated && (
+                    <div className="qr-container">
+                      <h5 className="qr-title">QR Code for {product.name}</h5>
+                      <div className="qr-image-container">
+                        <img 
+                          src={generateQRCodeURL(product)} 
+                          alt={`QR Code for ${product.name}`}
+                          className="qr-image"
+                        />
                       </div>
-                    ) : (
-                      <button 
-                        className="generate-qr-button"
-                        onClick={() => generateQR(product.id)}
-                      >
-                        Generate QR Code
-                      </button>
-                    )}
-                  </div>
+                      <div className="qr-info">
+                        <p><strong>Payment Information:</strong></p>
+                        <p>Product: {product.name}</p>
+                        <p>Price: {product.price} {product.currency}</p>
+                        <p>Product ID: {product.id}</p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
