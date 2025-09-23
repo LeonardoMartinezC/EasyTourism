@@ -9,7 +9,7 @@ import adminRouter from "./routes/admin.js";
 
 const app = express();
 
-// Configuración de CORS (AGREGAR ESTO)
+// Configuración de CORS
 app.use(cors({
   origin: [
     'http://localhost:3000',  // Backend (si tienes frontend en otro puerto)
@@ -23,22 +23,22 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization', 'x-token']
 }));
 
-// Middleware para parsing JSON (ya lo tienes)
+// Middleware para parsing JSON
 app.use(express.json());
 
-// Conexión a MongoDB (ya lo tienes)
-mongoose.connect("mongodb+srv://easytourismdb:5HONLyQlIEyerG19@cluster0.kpevddz.mongodb.net/")
+// Conexión a MongoDB
+mongoose.connect("mongodb+srv://adminTorism:66j5eR3eZrcSfpL@easytorism.wjso0ep.mongodb.net/")
     .then(() => console.log("✅ Conectado a MongoDB"))
     .catch(err => console.error("❌ Error de conexión:", err));
 
-// Rutas (ya las tienes)
+// Rutas
 app.use("/admin", adminRouter);
 app.use("/users", userRoutes);
 app.use("/wallets", walletRoutes);
 app.use("/clients", clientRoutes);
 app.use("/products", productRoutes);
 
-// Ruta de prueba para verificar CORS (AGREGAR ESTA RUTA DE PRUEBA)
+// Ruta de prueba para verificar CORS
 app.get("/api/health", (req, res) => {
   res.json({ 
     status: "OK", 

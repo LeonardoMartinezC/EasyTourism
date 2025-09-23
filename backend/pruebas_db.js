@@ -95,6 +95,33 @@ async function getAll() {
   console.log("\n🔑 Clients:", clients);
 }
 
+// Verificar login (email y password)
+async function verifyLogin(email, password) {
+  try {
+    const response = await fetch(`${BASE_URL}/users/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, password })
+    });
+
+    const data = await response.json();
+    
+    if (!response.ok) {
+      console.log(`❌ Login falló:`, data.error);
+      return { success: false, error: data.error };
+    }
+    
+    console.log(`✅ Login exitoso:`, data.user);
+    return { success: true, user: data.user };
+    
+  } catch (error) {
+    console.error("💥 Error en login:", error.message);
+    return { success: false, error: error.message };
+  }
+}
+
 // 🗑️ Eliminar UN cliente por ID
 async function deleteClient(clientId) {
   const response = await fetch(`${BASE_URL}/clients/${clientId}`, {
@@ -182,6 +209,14 @@ async function main() {
 
     // console.log("\n Eliminando base de datos");
     // await deleteEntireDatabase();
+
+    console.log("\n Entrando por email...");
+    const loginResult = await verifyLogin('alex@ejemplo.com', '12345678');
+    if (loginResult.success) {
+      console.log('Bienvenido:', loginResult.user.name);
+    } else {
+      console.log('Error:', loginResult.error);
+    }
 
   } catch (error) {
     console.error("❌ Error en las pruebas:", error);

@@ -3,6 +3,67 @@ import { User } from "../models/User.js";
 
 const router = express.Router();
 
+// ENDPOINT DE LOGIN SIMPLIFICADO
+router.post("/login", async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        // Validar campos
+        if (!email || !password) {
+            return res.status(400).json({ 
+                success: false,
+                error: "Email y contraseña son requeridos" 
+            });
+        }
+
+        console.log("🔐 Intentando login para:", email);
+
+        // Buscar usuario por email
+        const user = await User.findOne({ email });
+        
+        if (!user) {
+            console.log("❌ Usuario no encontrado");
+            return res.status(401).json({ 
+                success: false,
+                error: "Credenciales inválidas" 
+            });
+        }
+
+        // VERIFICACIÓN SIMPLE DE CONTRASEÑA (sin hash)
+        // Comparación directa porque guardas la contraseña en texto plano
+        if (user.password !== password) {
+            console.log("❌ Contraseña incorrecta");
+            return res.status(401).json({ 
+                success: false,
+                error: "Credenciales inválidas" 
+            });
+        }
+
+        console.log("✅ Login exitoso para:", user.email);
+
+        // Devolver datos del usuario (sin password)
+        res.status(200).json({
+            success: true,
+            message: "Login exitoso",
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                buyer: user.buyer,
+                seller: user.seller
+            }
+            // 🚫 No incluimos token por ahora
+        });
+
+    } catch (error) {
+        console.error("💥 Error en login:", error);
+        res.status(500).json({ 
+            success: false,
+            error: "Error interno del servidor" 
+        });
+    }
+});
+
 // GET todos los usuarios
 router.get("/", async (req, res) => {
     try {

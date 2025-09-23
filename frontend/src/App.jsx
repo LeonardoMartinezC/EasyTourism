@@ -5,8 +5,8 @@ import MerchantDashboard from './components/MerchantDashboard';
 import TouristInterface from './components/TouristInterface';
 import RoleSelector from './components/RoleSelector';
 import ProductCheckout from './components/ProductCheckout';
-import AuthModule from './components/AuthModule';
 import RegisterModule from './components/RegisterModule';
+import LoginModule from './components/LoginModule';
 
 function App() {
   const [currentView, setCurrentView] = useState('role-selector');
@@ -44,16 +44,12 @@ function App() {
     setCurrentView('role-selector'); // Volver a la página principal después del logout
   };
 
-  const handleShowAuth = () => {
-    setCurrentView('auth');
-  };
-
   const handleShowRegister = () => {
     setCurrentView('register');
   };
 
   const handleShowLogin = () => {
-    setCurrentView('auth');
+    setCurrentView('login');
   };
 
   const handleRegistrationSuccess = (userData) => {
@@ -83,7 +79,7 @@ function App() {
               </div>
             ) : (
               <div className="auth-buttons">
-                <button className="login-button" onClick={handleShowAuth}>
+                <button className="login-button" onClick={handleShowLogin}>
                   Iniciar Sesión
                 </button>
                 <button className="register-button" onClick={handleShowRegister}>
@@ -104,8 +100,8 @@ function App() {
       </header>
 
       <main className="app-main">
-        {currentView === 'auth' && (
-          <AuthModule 
+        {currentView === 'login' && (
+          <LoginModule 
             onLoginSuccess={handleLoginSuccess}
             onShowRegister={handleShowRegister}
           />
@@ -114,7 +110,6 @@ function App() {
         {currentView === 'register' && (
           <RegisterModule 
             onRegistrationSuccess={handleRegistrationSuccess}
-            onShowLogin={handleShowLogin}
           />
         )}
 
