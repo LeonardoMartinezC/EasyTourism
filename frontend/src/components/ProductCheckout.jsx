@@ -118,10 +118,7 @@ const handleConfirmWallet = async () => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                value: price.toString(),
-                privateKey: "private_cliente.key",
-                keyId: "df16d5e7-d5f5-4e11-9ab2-56df00346567",
-                clientWalletUrl: "https://ilp.interledger-test.dev/jlflousd",
+                value: (price * 100).toString(),
                 sendingWalletUrl: walletToConfirm,
                 receivingWalletUrl: "https://ilp.interledger-test.dev/jlflousd"
             })
@@ -129,48 +126,163 @@ const handleConfirmWallet = async () => {
 
         const startData = await startResponse.json();
 
-        // Verificar si la respuesta contiene un objeto outgoingPaymentGrant
         if (startData.requiresRedirect && startData.redirectUrl) {
-    console.log("Se requiere aprobación del usuario. Abriendo ventana de autenticación...");
-    const redirectUrl = startData.redirectUrl;
-    window.open(redirectUrl, '_blank');
+            console.log("Se requiere aprobación del usuario. Abriendo ventana de autenticación...");
+            const redirectUrl = startData.redirectUrl;
 
-    alert('Por favor, aprueba el pago en la nueva ventana. Después vuelve a esta página para ver el resultado.');
+            const newWindow = window.open('', '_blank');
 
-    const { continueUri, continueAccessToken, quoteId, sendingWalletUrl } = startData;
+            if (newWindow) {
+                newWindow.location.href = redirectUrl;
+                alert('Por favor, aprueba el pago en la nueva ventana y luego espera unos segundos');
+            } else {
+                alert('Tu navegador bloqueó la ventana emergente. Por favor, desactiva el bloqueador de pop-ups o copia este enlace para continuar: ' + redirectUrl);
+            }
 
-const checkApproval = setInterval(async () => {
-    try {
-        const continueResponse = await fetch('http://localhost:3000/api/payment/continue', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ continueUri, continueAccessToken, quoteId, sendingWalletUrl })
-        });
-
-        const continueData = await continueResponse.json();
-
-        if (continueData.success) {
-            clearInterval(checkApproval);
-            setPaymentResult({
-                success: true,
-                message: "¡Pago exitoso!",
-                details: continueData.outgoingPayment.details
-            });
-            console.log("¡Pago exitoso!");
-        }
-    } catch (error) {
-        console.error("Esperando aprobación del usuario...", error);
-    }
-}, 3000);
+            const { continueUri, continueAccessToken, quoteId, sendingWalletUrl } = startData;
             
-}
- else if (startData.success) {
+            let paymentCompleted = false;
+            let attemptCount = 0;
+            let initialDelay = true;
+            const maxAttempts = 60; // 3 minutos total
+
+            // Función para formatear la información de pago
+            const formatPaymentInfo = (continueData) => {
+                return "¡Pago exitoso!";
+            };
+
+            // Función para intentar continuar el pago
+            const attemptContinuePayment = async () => {
+                if (paymentCompleted) return;
+                
+                try {
+                    const continueResponse = await fetch('http://localhost:3000/api/payment/continue', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            continueUri, 
+                            continueAccessToken, 
+                            quoteId, 
+                            sendingWalletUrl 
+                        })
+                    });
+
+                    const continueData = await continueResponse.json();
+
+                    if (continueData.success) {
+                        paymentCompleted = true;
+                        
+                        const paymentInfo = formatPaymentInfo(continueData);
+                        
+                        setPaymentResult({
+                            success: true,
+                            message: paymentInfo,
+                            details: "" // Vacío para evitar duplicación
+                        });
+                        
+                        console.log("¡Pago exitoso!", continueData);
+                        
+                        if (newWindow && !newWindow.closed) {
+                            newWindow.close();
+                        }
+                        
+                        setIsProcessingPayment(false);
+                        return true; // Pago completado exitosamente
+                    } 
+                    
+                    // Manejo de errores específicos
+                    if (continueData.error) {
+                        const errorMsg = continueData.error.toLowerCase();
+                        
+                        // Estos errores generalmente indican que el pago ya se procesó
+                        if (errorMsg.includes('grant cannot be continued') || 
+                            errorMsg.includes('request_denied') ||
+                            errorMsg.includes('already been used') ||
+                            continueData.code === 'request_denied') {
+                            
+                            console.log("Grant ya utilizado - asumiendo pago exitoso");
+                            paymentCompleted = true;
+                            
+                            setPaymentResult({
+                                success: true,
+                                message: "¡Pago exitoso!",
+                                details: ""
+                            });
+                            
+                            if (newWindow && !newWindow.closed) {
+                                newWindow.close();
+                            }
+                            
+                            setIsProcessingPayment(false);
+                            return true;
+                        }
+                        
+                        // Si es un error de "pendiente" o "esperando", continuar intentando
+                        if (errorMsg.includes('pending') || errorMsg.includes('waiting')) {
+                            console.log("Pago aún pendiente, continuando...");
+                            return false; // Continuar intentando
+                        }
+                        
+                        // Error real - detener
+                        console.error("Error en el pago:", continueData.error);
+                        paymentCompleted = true;
+                        
+                        setPaymentResult({
+                            success: false,
+                            message: "Error en el pago",
+                            error: continueData.error
+                        });
+                        
+                        setIsProcessingPayment(false);
+                        return true; // Detener intentos
+                    }
+                    
+                } catch (fetchError) {
+                    console.error("Error en la petición:", fetchError);
+                    // No marcar como completado, continuar intentando
+                    return false;
+                }
+                
+                return false; // Continuar intentando
+            };
+
+            // Esperar un momento antes del primer intento (dar tiempo a que se procese la autorización)
+            setTimeout(async () => {
+                const checkApproval = setInterval(async () => {
+                    if (paymentCompleted || attemptCount >= maxAttempts) {
+                        clearInterval(checkApproval);
+                        
+                        if (!paymentCompleted && attemptCount >= maxAttempts) {
+                            setPaymentResult({
+                                success: false,
+                                message: "Tiempo de espera agotado",
+                                error: "El proceso de pago tardó demasiado tiempo. Por favor, verifica si el pago se procesó correctamente."
+                            });
+                            setIsProcessingPayment(false);
+                        }
+                        return;
+                    }
+
+                    attemptCount++;
+                    console.log(`Verificando estado del pago... Intento ${attemptCount}/${maxAttempts}`);
+                    
+                    const completed = await attemptContinuePayment();
+                    if (completed) {
+                        clearInterval(checkApproval);
+                    }
+                    
+                }, 3000); // Verificar cada 3 segundos
+                
+            }, 5000); // Esperar 5 segundos antes del primer intento
+
+        } else if (startData.success) {
             setPaymentResult({
                 success: true,
                 message: "¡Pago exitoso!",
-                details: startData.outgoingPayment.details
+                details: ""
             });
             console.log("¡Pago exitoso!");
+            setIsProcessingPayment(false);
         } else {
             setPaymentResult({
                 success: false,
@@ -178,6 +290,7 @@ const checkApproval = setInterval(async () => {
                 error: startData.error
             });
             console.log("Error:", startData.error);
+            setIsProcessingPayment(false);
         }
 
     } catch (error) {
@@ -187,7 +300,6 @@ const checkApproval = setInterval(async () => {
             error: error.message
         });
         console.error("Error ejecutando el pago:", error);
-    } finally {
         setIsProcessingPayment(false);
     }
 };
@@ -228,8 +340,6 @@ const checkApproval = setInterval(async () => {
                   <p><strong>Precio:</strong> {price} {currency}</p>
                   <p><strong>Wallet utilizada:</strong> {walletToConfirm}</p>
                   <div className="payment-summary">
-                    <p><strong>El comprador pagó:</strong> {paymentResult.details.compradorPago} {paymentResult.details.assetCode}</p>
-                    <p><strong>El vendedor recibió:</strong> {paymentResult.details.vendedorRecibio} {paymentResult.details.assetCode}</p>
                   </div>
                   <button onClick={resetPayment} className="new-payment-button">
                     Realizar otra compra

@@ -3,6 +3,9 @@
 .checkout-section {
   padding: 2rem;
 }
+.payment-result-message {
+    white-space: pre-line;
+}
 
 .product-details-card {
   background: #f8f9ff;
