@@ -35,6 +35,7 @@ router.post("/", async (req, res) => {
     res.status(500).json({ error: "Error al crear producto" });
   }
 });
+
 // PUT actualizar producto por id
 router.put("/:id", async (req, res) => {
   try {
@@ -45,6 +46,7 @@ router.put("/:id", async (req, res) => {
     res.status(500).json({ error: "Error al actualizar producto" });
   }
 });
+
 // DELETE eliminar producto por id
 router.delete("/:id", async (req, res) => {
   try {

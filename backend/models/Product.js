@@ -1,9 +1,10 @@
+// models/Product.js (versión mejorada)
 import mongoose from "mongoose";
 
 const ProductSchema = new mongoose.Schema({
-    id: {
-        type: Number,
-        required: false
+    name: {
+        type: String,
+        required: true
     },
     userId: { 
         type: mongoose.Schema.Types.ObjectId, 
@@ -14,19 +15,22 @@ const ProductSchema = new mongoose.Schema({
         type: Number,
         required: true
     },
+    currency: {
+        type: String,
+        default: 'USD'
+    },
     description: {
         type: String,
         required: false
     },
-    qr: {
-        type: String,
-        required: false
+    qrGenerated: {
+        type: Boolean,
+        default: false
     }
 }, {
-    timestamps: true // createdAt y updatedAt automáticos
+    timestamps: true
 });
 
-// ✅ Índice para búsquedas rápidas por usuario
 ProductSchema.index({ userId: 1 });
 
 export const Product = mongoose.model("Product", ProductSchema);
