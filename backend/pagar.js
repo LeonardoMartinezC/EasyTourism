@@ -1,5 +1,3 @@
-// pagar.js
-
 import {
     createAuthenticatedClient,
     OpenPaymentsClientError,
@@ -88,7 +86,9 @@ async function executeInterledgerPayment({
             return {
                 redirectUrl: outgoingPaymentGrant.interact.redirect,
                 continueUri: outgoingPaymentGrant.continue.uri,
-                continueAccessToken: outgoingPaymentGrant.continue.access_token.value
+                continueAccessToken: outgoingPaymentGrant.continue.access_token.value,
+                quoteId: quote.id,
+                sendingWalletUrl: sendingWalletAddress.id
             };
         } else {
             // Si el grant se finaliza automáticamente, procede con el pago.
@@ -118,12 +118,13 @@ async function executeInterledgerPayment({
  * @param {Object} params - Parámetros para continuar el grant
  * @returns {Promise<Object>} - Resultado del pago saliente
  */
-async function continueInterledgerPayment({ continueUri, continueAccessToken, quoteId, sendingWalletUrl }) {
+async function continueInterledgerPayment({ continueUri, continueAccessToken, quoteId, sendingWalletUrl, privateKey, keyId }) {
     try {
+        // ✅ AHORA se usan los parámetros recibidos, no los valores hardcodeados
         const client = await createAuthenticatedClient({
             walletAddressUrl: sendingWalletUrl,
-            privateKey: "private_cliente.key", // ⚠️ esto luego lo deberías parametrizar, no hardcodear
-            keyId: "df16d5e7-d5f5-4e11-9ab2-56df00346567"
+            privateKey: privateKey,
+            keyId: keyId
         });
 
         // 1. Finalizar el grant tras la aprobación del usuario
