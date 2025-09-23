@@ -167,8 +167,8 @@ async function main() {
     // const walletId = await createWallet(userId);
     // const clientId = await createClient(walletId);
 
-    // console.log("\n🔎 Obteniendo todos los datos:");
-    // await getAll();
+    console.log("\n🔎 Obteniendo todos los datos:");
+    await getAll();
 
     // console.log("\n🗑️ Eliminando cliente...");
     // await deleteClient(clientId);
@@ -176,9 +176,9 @@ async function main() {
     // console.log("\n🔎 Datos después de eliminar:");
     // await getAll();
 
-    console.log("\n📧 Buscando usuario por email...");
-    const foundId = await getUserByEmail('alex@example.com');
-    console.log(`🔑 ID encontrado: ${foundId}`);
+    // console.log("\n📧 Buscando usuario por email...");
+    // const foundId = await getUserByEmail('alex@example.com');
+    // console.log(`🔑 ID encontrado: ${foundId}`);
 
     // console.log("\n Eliminando base de datos");
     // await deleteEntireDatabase();
