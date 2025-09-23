@@ -50,6 +50,66 @@ const RegisterModule = ({ onRegistrationSuccess, onShowLogin }) => {
     setWallets(prev => prev.filter(wallet => wallet !== walletToRemove));
   };
 
+  // 🚀 FUNCIÓN PARA CREAR USUARIO EN LA API
+  const createUserInAPI = async (userData) => {
+    try {
+      const response = await fetch('http://localhost:3000/users', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(userData)
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || `Error ${response.status}: ${response.statusText}`);
+      }
+
+      return result;
+    } catch (error) {
+      console.error('Error al crear usuario:', error);
+      throw error;
+    }
+  };
+
+  // 💰 FUNCIÓN PARA CREAR WALLETS ASOCIADAS AL USUARIO
+  const createWalletsForUser = async (userId, walletURLs) => {
+    const createdWallets = [];
+    
+    for (const walletURL of walletURLs) {
+      try {
+        const response = await fetch('http://localhost:3000/wallets', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            userId: userId,
+            URL: walletURL,
+            client: 0,
+            received: 0,
+            sending: 0
+          })
+        });
+
+        const wallet = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(wallet.error || 'Error al crear wallet');
+        }
+        
+        createdWallets.push(wallet);
+      } catch (error) {
+        console.error(`Error al crear wallet ${walletURL}:`, error);
+        throw error;
+      }
+    }
+    
+    return createdWallets;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -69,20 +129,59 @@ const RegisterModule = ({ onRegistrationSuccess, onShowLogin }) => {
     }
 
     try {
-      // Simulación de llamada a API de registro
-      await new Promise(resolve => setTimeout(resolve, 1500));
-
-      const userData = {
-        id: Date.now(),
+      // 1️⃣ CREAR EL USUARIO PRIMERO
+      const userDataForAPI = {
         name: formData.name,
         email: formData.email,
-        userType: Object.keys(formData.userType).filter(key => formData.userType[key]),
-        wallets: wallets
+        password: formData.password,
+        buyer: formData.userType.buyer,
+        seller: formData.userType.seller
       };
 
-      onRegistrationSuccess(userData);
+      console.log('📝 Creando usuario...', userDataForAPI);
+      const createdUser = await createUserInAPI(userDataForAPI);
+      console.log('✅ Usuario creado:', createdUser);
+
+      // 2️⃣ CREAR LAS WALLETS SI HAY ALGUNA
+      let createdWallets = [];
+      if (wallets.length > 0) {
+        console.log(`💰 Creando ${wallets.length} wallets para el usuario...`);
+        createdWallets = await createWalletsForUser(createdUser._id, wallets);
+        console.log('✅ Wallets creadas:', createdWallets);
+      }
+
+      // 3️⃣ PREPARAR DATOS PARA EL COMPONENTE PADRE
+      const userDataForParent = {
+        id: createdUser._id,
+        name: createdUser.name,
+        email: createdUser.email,
+        buyer: createdUser.buyer,
+        seller: createdUser.seller,
+        wallets: createdWallets.map(wallet => ({
+          id: wallet._id,
+          URL: wallet.URL,
+          client: wallet.client,
+          received: wallet.received,
+          sending: wallet.sending
+        }))
+      };
+
+      console.log('🎉 Registro completo exitoso');
+      onRegistrationSuccess(userDataForParent);
+      
     } catch (err) {
-      setError('Error al registrar usuario. Intenta nuevamente.');
+      console.error('💥 Error completo:', err);
+      
+      // Manejar diferentes tipos de errores
+      if (err.message.includes('fetch') || err.message.includes('Failed to fetch')) {
+        setError('No se pudo conectar al servidor. Verifica que esté ejecutándose.');
+      } else if (err.message.includes('email ya está registrado')) {
+        setError('Este email ya está registrado. Intenta con otro email.');
+      } else if (err.message.includes('wallet')) {
+        setError('Error al crear las wallets. El usuario fue creado pero las wallets fallaron.');
+      } else {
+        setError(err.message || 'Error al registrar usuario. Intenta nuevamente.');
+      }
     } finally {
       setLoading(false);
     }
