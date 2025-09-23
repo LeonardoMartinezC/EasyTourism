@@ -1,5 +1,17 @@
-import React, { useState} from 'react';
+import React, { useState, useEffect } from 'react';
 import './ProductCheckout.css';
+
+// Función para obtener parámetros de la URL
+const getURLParams = () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  return {
+    id: urlParams.get('id'),
+    name: urlParams.get('name'),
+    price: urlParams.get('price'),
+    currency: urlParams.get('currency'),
+    description: urlParams.get('description')
+  };
+};
 
 // Función para llamar a la API de pago
 const executeInterledgerPaymentAPI = async ({
@@ -48,13 +60,22 @@ const executeInterledgerPaymentAPI = async ({
 };
 
 const ProductCheckout = ({ 
-  productName = "Producto Ejemplo",
-  price = 100,
-  currency = "USD",
-  description = "Esta es la descripción del producto que estás a punto de comprar.",
+  // Props por defecto (fallback si no hay parámetros en URL)
+  productName: defaultProductName = "Producto Ejemplo",
+  price: defaultPrice = 100,
+  currency: defaultCurrency = "USD",
+  description: defaultDescription = "Esta es la descripción del producto que estás a punto de comprar.",
   isLoggedIn = false,
   userWallets = []
 }) => {
+  // Estados para los datos del producto (se actualizarán con URL params)
+  const [productData, setProductData] = useState({
+    name: defaultProductName,
+    price: defaultPrice,
+    currency: defaultCurrency,
+    description: defaultDescription
+  });
+
   const [walletInput, setWalletInput] = useState('');
   const [showWalletSelector, setShowWalletSelector] = useState(false);
   const [selectedWallet, setSelectedWallet] = useState(null);
@@ -64,6 +85,28 @@ const ProductCheckout = ({
   const [walletToConfirm, setWalletToConfirm] = useState('');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentResult, setPaymentResult] = useState(null);
+
+  // useEffect para leer parámetros de la URL al cargar el componente
+  useEffect(() => {
+    const urlParams = getURLParams();
+    
+    // Si hay parámetros en la URL, usarlos; si no, mantener los valores por defecto
+    if (urlParams.name || urlParams.price || urlParams.currency) {
+      setProductData({
+        name: urlParams.name || defaultProductName,
+        price: parseFloat(urlParams.price) || defaultPrice,
+        currency: urlParams.currency || defaultCurrency,
+        description: urlParams.description || defaultDescription
+      });
+      
+      console.log('Datos del producto cargados desde URL:', {
+        name: urlParams.name,
+        price: urlParams.price,
+        currency: urlParams.currency,
+        description: urlParams.description
+      });
+    }
+  }, []);
 
   // Simulación de consulta a la base de datos para obtener wallets del usuario
   const fetchUserWallets = async () => {
@@ -114,11 +157,12 @@ const handleConfirmWallet = async () => {
     setPaymentResult(null);
 
     try {
+        // Usar el precio del producto específico (productData.price)
         const startResponse = await fetch('http://localhost:3000/api/payment/start', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                value: (price * 100).toString(),
+                value: (productData.price * 100).toString(), // Usar productData.price
                 sendingWalletUrl: walletToConfirm,
                 receivingWalletUrl: "https://ilp.interledger-test.dev/jlflousd"
             })
@@ -336,8 +380,8 @@ const handleConfirmWallet = async () => {
               
               {paymentResult.success ? (
                 <div className="success-details">
-                  <p><strong>Producto:</strong> {productName}</p>
-                  <p><strong>Precio:</strong> {price} {currency}</p>
+                  <p><strong>Producto:</strong> {productData.name}</p>
+                  <p><strong>Precio:</strong> {productData.price} {productData.currency}</p>
                   <p><strong>Wallet utilizada:</strong> {walletToConfirm}</p>
                   <div className="payment-summary">
                   </div>
@@ -375,7 +419,7 @@ const handleConfirmWallet = async () => {
               <h3>Procesando tu pago...</h3>
               <p>Por favor espera mientras procesamos tu transacción con Interledger a través de nuestra API.</p>
               <p><strong>Wallet:</strong> {walletToConfirm}</p>
-              <p><strong>Monto:</strong> {price} {currency}</p>
+              <p><strong>Monto:</strong> {productData.price} {productData.currency}</p>
             </div>
           </div>
         </div>
@@ -397,8 +441,8 @@ const handleConfirmWallet = async () => {
               <h3>Confirmar tu wallet</h3>
               
               <div className="product-summary-mini">
-                <p><strong>Producto:</strong> {productName}</p>
-                <p><strong>Precio:</strong> {price} {currency}</p>
+                <p><strong>Producto:</strong> {productData.name}</p>
+                <p><strong>Precio:</strong> {productData.price} {productData.currency}</p>
               </div>
 
               <div className="wallet-confirmation">
@@ -440,11 +484,11 @@ const handleConfirmWallet = async () => {
             <div className="product-details-card">
               <h3>Detalles del Producto</h3>
               <div className="product-summary">
-                <h4>{productName}</h4>
-                <p className="product-description">{description}</p>
+                <h4>{productData.name}</h4>
+                <p className="product-description">{productData.description}</p>
                 <div className="price-display">
-                  <span className="currency">{currency}</span>
-                  <span className="price">{price}</span>
+                  <span className="currency">{productData.currency}</span>
+                  <span className="price">{productData.price}</span>
                 </div>
               </div>
             </div>
@@ -506,11 +550,11 @@ const handleConfirmWallet = async () => {
           <div className="product-details-card">
             <h3>Detalles del Producto</h3>
             <div className="product-summary">
-              <h4>{productName}</h4>
-              <p className="product-description">{description}</p>
+              <h4>{productData.name}</h4>
+              <p className="product-description">{productData.description}</p>
               <div className="price-display">
-                <span className="currency">{currency}</span>
-                <span className="price">{price}</span>
+                <span className="currency">{productData.currency}</span>
+                <span className="price">{productData.price}</span>
               </div>
             </div>
           </div>
