@@ -1,20 +1,18 @@
+// pagar.js
+
 import {
     createAuthenticatedClient,
     OpenPaymentsClientError,
     isFinalizedGrant,
 } from "@interledger/open-payments";
-import Readline from "readline";
-import open from "open";
+// Ya no se necesita Readline ni open en el backend.
+// import Readline from "readline";
+// import open from "open";
+
 /**
- * Ejecuta un pago completo entre dos wallets usando Interledger
+ * Inicia el proceso de pago y obtiene la URL de redirección si es necesaria.
  * @param {Object} params - Parámetros de configuración
- * @param {string} params.value - Monto del pago (como string)
- * @param {string} params.privateKey - Clave privada para la autenticación
- * @param {string} params.keyId - ID de la clave
- * @param {string} params.clientWalletUrl - URL del wallet cliente (para autenticación)
- * @param {string} params.sendingWalletUrl - URL del wallet que envía el pago
- * @param {string} params.receivingWalletUrl - URL del wallet que recibe el pago
- * @returns {Promise<Object>} - Resultado del pago creado
+ * @returns {Promise<Object>} - Objeto con la URL de redirección o el resultado final del pago
  */
 async function executeInterledgerPayment({
     value,
@@ -25,203 +23,143 @@ async function executeInterledgerPayment({
     receivingWalletUrl
 }) {
     try {
-        // Crear cliente autenticado
         const client = await createAuthenticatedClient({
             walletAddressUrl: clientWalletUrl,
             privateKey: privateKey,
             keyId: keyId
         });
 
-        // Obtener direcciones de wallet
-        const sendingWalletAddress = await client.walletAddress.get({
-            url: sendingWalletUrl,
-        });
-        
-        const receivingWalletAddress = await client.walletAddress.get({
-            url: receivingWalletUrl,
-        });
+        const sendingWalletAddress = await client.walletAddress.get({ url: sendingWalletUrl });
+        const receivingWalletAddress = await client.walletAddress.get({ url: receivingWalletUrl });
 
-        console.log(
-            "Got wallet addresses. We will set up a payment between the sending and the receiving wallet address",
-            { receivingWalletAddress, sendingWalletAddress }
-        );
-
-        // Solicitar grant para incoming payment
-        const incomingPaymentGrant = await client.grant.request(
-            {
-                url: receivingWalletAddress.authServer,
-            }, 
-            {
-                access_token: {
-                    access: [
-                        {
-                            type: "incoming-payment",
-                            actions: ["create"],
-                        }
-                    ]
-                }
-            }
-        );
-
-        if (!isFinalizedGrant(incomingPaymentGrant)) {
-            throw new Error(
-                `The incoming payment grant should be finalized, but it is not. Please check the auth server at ${receivingWalletAddress.authServer}`
-            );
-        }
-
-        console.log("Got incoming payment grant", { incomingPaymentGrant });
+        console.log("Obtenidas direcciones de wallet. Configurando pago entre wallets.");
 
         // Crear incoming payment
-        const incomingPayment = await client.incomingPayment.create(
-            {
-                url: receivingWalletAddress.resourceServer,
-                accessToken: incomingPaymentGrant.access_token.value,
-            },
-            {
-                walletAddress: receivingWalletAddress.id,
-                incomingAmount: {
-                    assetCode: receivingWalletAddress.assetCode,
-                    assetScale: receivingWalletAddress.assetScale,
-                    value: value,
-                }, 
-            }
+        const incomingPaymentGrant = await client.grant.request(
+            { url: receivingWalletAddress.authServer }, 
+            { access_token: { access: [{ type: "incoming-payment", actions: ["create"] }] } }
         );
-
-        console.log("Created incoming payment", { incomingPayment });
-
-        // Solicitar grant para quote
-        const quoteGrant = await client.grant.request(
-            {
-                url: receivingWalletAddress.authServer,
-            },
-            {
-                access_token: {
-                    access: [
-                        {
-                            type: "quote",
-                            actions: ["create"],
-                        }
-                    ]
-                }
-            }
-        );
-
-        if (!isFinalizedGrant(quoteGrant)) {
-            throw new Error(
-                `The quote grant should be finalized, but it is not. Please check the auth server at ${sendingWalletAddress.authServer}`
-            );
+        if (!isFinalizedGrant(incomingPaymentGrant)) {
+            throw new Error(`El grant de incoming payment no está finalizado.`);
         }
 
-        console.log("Got quote grant", { quoteGrant });
+        const incomingPayment = await client.incomingPayment.create(
+            { url: receivingWalletAddress.resourceServer, accessToken: incomingPaymentGrant.access_token.value },
+            { walletAddress: receivingWalletAddress.id, incomingAmount: { assetCode: receivingWalletAddress.assetCode, assetScale: receivingWalletAddress.assetScale, value: value } }
+        );
+        console.log("Creado incoming payment", { incomingPayment });
 
         // Crear quote
-        const quote = await client.quote.create(
-            {
-                url: receivingWalletAddress.resourceServer,
-                accessToken: quoteGrant.access_token.value,
-            }, 
-            {
-                walletAddress: sendingWalletAddress.id,
-                receiver: incomingPayment.id,
-                method: "ilp"
-            }
+        const quoteGrant = await client.grant.request(
+            { url: receivingWalletAddress.authServer },
+            { access_token: { access: [{ type: "quote", actions: ["create"] }] } }
         );
+        if (!isFinalizedGrant(quoteGrant)) {
+            throw new Error(`El grant de quote no está finalizado.`);
+        }
 
-        console.log("Created quote", { quote });
+        const quote = await client.quote.create(
+            { url: receivingWalletAddress.resourceServer, accessToken: quoteGrant.access_token.value }, 
+            { walletAddress: sendingWalletAddress.id, receiver: incomingPayment.id, method: "ilp" }
+        );
+        console.log("Creado quote", { quote });
 
-        // Solicitar grant para outgoing payment
+        // Solicitar grant para outgoing payment. Aquí es donde se podría necesitar la interacción.
         const outgoingPaymentGrant = await client.grant.request(
-            {
-                url: sendingWalletAddress.authServer,
-            },
+            { url: sendingWalletAddress.authServer },
             {
                 access_token: {
-                    access: [
-                        {
-                            type: "outgoing-payment",
-                            actions: ["create"],
-                            limits: {
-                                debitAmount: quote.debitAmount
-                            },
-                            identifier: sendingWalletAddress.id
-                        }
-                    ]
+                    access: [{
+                        type: "outgoing-payment",
+                        actions: ["create"],
+                        limits: { debitAmount: quote.debitAmount },
+                        identifier: sendingWalletAddress.id
+                    }]
                 },
-                interact: {
-                    start: ["redirect"],
-                },
+                interact: { start: ["redirect"] },
             }
         );
 
-        console.log("Got outgoing payment grant", { outgoingPaymentGrant });
+        console.log("Obtenido outgoing payment grant", { outgoingPaymentGrant });
 
-        // Función auxiliar para pedir input del usuario
-        function askUser(query) {
-            const rl = Readline.createInterface({
-                input: process.stdin,
-                output: process.stdout,
-            });
-            return new Promise(resolve =>
-                rl.question(query, ans => {
-                    rl.close();
-                    resolve(ans);
-                })
-            );
-        }
-
-        // Mostrar URL para aprobación del grant
+        // Si se necesita la aprobación del usuario
         if (outgoingPaymentGrant.interact && outgoingPaymentGrant.interact.redirect) {
-            console.log("\n¡Debes aprobar este grant para continuar el pago!");
-            console.log("Abre la siguiente URL en tu navegador:");
-            await open(outgoingPaymentGrant.interact.redirect);
-            console.log("\nDespués de aceptar, vuelve a esta consola y presiona Enter...");
+            // Devolver la URL de redirección y los datos para continuar el pago al frontend.
+            return {
+                redirectUrl: outgoingPaymentGrant.interact.redirect,
+                continueUri: outgoingPaymentGrant.continue.uri,
+                continueAccessToken: outgoingPaymentGrant.continue.access_token.value
+            };
+        } else {
+            // Si el grant se finaliza automáticamente, procede con el pago.
+            console.log("El grant de pago saliente se ha finalizado automáticamente. Creando pago.");
+            const outgoingPayment = await client.outgoingPayment.create(
+                {
+                    url: sendingWalletAddress.resourceServer,
+                    accessToken: outgoingPaymentGrant.access_token.value
+                },
+                {
+                    walletAddress: sendingWalletAddress.id,
+                    quoteId: quote.id
+                }
+            );
+
+            console.log("Creado outgoing payment", { outgoingPayment });
+            return { success: true, outgoingPayment };
         }
+    } catch (error) {
+        console.error("Error durante la ejecución del pago:", error);
+        return { success: false, error: error.message };
+    }
+}
 
-        // Esperar confirmación del usuario
-        await askUser("Presione enter para continuar con el pago saliente (debe aceptar el grant en la web)...");
+/**
+ * Continúa el proceso de pago después de que el usuario lo aprueba en el navegador.
+ * @param {Object} params - Parámetros para continuar el grant
+ * @returns {Promise<Object>} - Resultado del pago saliente
+ */
+async function continueInterledgerPayment({ continueUri, continueAccessToken, quoteId, sendingWalletUrl }) {
+    try {
+        const client = await createAuthenticatedClient({
+            walletAddressUrl: sendingWalletUrl,
+            privateKey: "private_cliente.key", // ⚠️ esto luego lo deberías parametrizar, no hardcodear
+            keyId: "df16d5e7-d5f5-4e11-9ab2-56df00346567"
+        });
 
-        // Continuar con el grant finalizado
+        // 1. Finalizar el grant tras la aprobación del usuario
         const finalizedOutgoingPaymentGrant = await client.grant.continue({
-            url: outgoingPaymentGrant.continue.uri,
-            accessToken: outgoingPaymentGrant.continue.access_token.value,
+            url: continueUri,
+            accessToken: continueAccessToken
         });
 
         if (!isFinalizedGrant(finalizedOutgoingPaymentGrant)) {
-            throw new Error(
-                `The outgoing payment grant should be finalized, but it is not. Please check the auth server at ${sendingWalletAddress.authServer}`
-            );
+            throw new Error("El grant de pago saliente no se pudo finalizar después de la aprobación.");
         }
 
-        // Crear el outgoing payment
+        // 2. Obtener la dirección de la wallet emisora
+        const sendingWalletAddress = await client.walletAddress.get({ url: sendingWalletUrl });
+
+        // 3. Crear el outgoing payment
         const outgoingPayment = await client.outgoingPayment.create(
             {
-                url: sendingWalletAddress.resourceServer,
+                url: sendingWalletAddress.resourceServer, // ✅ usa el resourceServer correcto
                 accessToken: finalizedOutgoingPaymentGrant.access_token.value,
             },
             {
                 walletAddress: sendingWalletAddress.id,
-                quoteId: quote.id,
+                quoteId: quoteId,
             }
         );
 
-        console.log("Created outgoing payment", { outgoingPayment });
-
-        return {
-            success: true,
-            outgoingPayment,
-            incomingPayment,
-            quote
-        };
+        console.log("Pago completado exitosamente", { outgoingPayment });
+        return { success: true, outgoingPayment };
 
     } catch (error) {
-        console.error("Error during payment execution:", error);
-        return {
-            success: false,
-            error: error.message
-        };
+        console.error("Error al continuar el pago:", error);
+        return { success: false, error: error.message };
     }
 }
 
 
-// Exportar la función para uso en otros módulos
-export { executeInterledgerPayment };
+// Exportar ambas funciones para que puedan ser usadas por `payment.cjs`.
+export { executeInterledgerPayment, continueInterledgerPayment };
