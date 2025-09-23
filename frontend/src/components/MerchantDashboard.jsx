@@ -1,12 +1,13 @@
+
 import React, { useState } from 'react';
 import './MerchantDashboard.css';
 
 const MerchantDashboard = () => {
   const [activeTab, setActiveTab] = useState('products');
   const [products, setProducts] = useState([
-    { id: 1, name: 'Handcrafted Souvenir', price: 25.99, currency: 'USD', qrGenerated: true },
-    { id: 2, name: 'Local Coffee Pack', price: 12.50, currency: 'USD', qrGenerated: true },
-    { id: 3, name: 'Traditional Shawl', price: 45.00, currency: 'USD', qrGenerated: false }
+    { id: 1, name: 'Handcrafted Souvenir', price: 25.99, currency: 'USD', qrGenerated: true, description: 'Beautiful handcrafted souvenir made by local artisans' },
+    { id: 2, name: 'Local Coffee Pack', price: 12.50, currency: 'USD', qrGenerated: true, description: 'Premium local coffee beans, freshly roasted' },
+    { id: 3, name: 'Traditional Shawl', price: 45.00, currency: 'USD', qrGenerated: false, description: 'Authentic traditional shawl with intricate patterns' }
   ]);
 
   const [transactions, setTransactions] = useState([
@@ -14,34 +15,42 @@ const MerchantDashboard = () => {
     { id: 2, product: 'Local Coffee Pack', amount: 12.50, currency: 'EUR', date: '2025-09-21', status: 'completed' }
   ]);
 
-  const [newProduct, setNewProduct] = useState({ name: '', price: '', currency: 'USD' });
+  const [newProduct, setNewProduct] = useState({ name: '', price: '', currency: 'USD', description: '' });
   const [visibleQR, setVisibleQR] = useState(null);
 
-  // Función para generar QR Code usando una API gratuita
-  const generateQRCodeURL = (product) => {
-    const paymentData = {
-      product: product.name,
+  // Función para generar la URL de checkout
+  const generateCheckoutURL = (product) => {
+    const baseURL = window.location.origin;
+    const params = new URLSearchParams({
+      id: product.id,
+      name: product.name,
       price: product.price,
       currency: product.currency,
-      merchant: 'Your Store',
-      productId: product.id
-    };
-    
-    const qrData = JSON.stringify(paymentData);
-    return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrData)}`;
+      description: product.description || ''
+    });
+    return `${baseURL}/checkout?${params.toString()}`;
+  };
+
+  // Función para generar QR Code que apunte a la página de checkout
+  const generateQRCodeURL = (product) => {
+    const checkoutURL = generateCheckoutURL(product);
+    return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(checkoutURL)}`;
   };
 
   const handleAddProduct = (e) => {
     e.preventDefault();
+    if (!newProduct.name || !newProduct.price) return;
+    
     const product = {
       id: products.length + 1,
       name: newProduct.name,
       price: parseFloat(newProduct.price),
       currency: newProduct.currency,
+      description: newProduct.description,
       qrGenerated: false
     };
     setProducts([...products, product]);
-    setNewProduct({ name: '', price: '', currency: 'USD' });
+    setNewProduct({ name: '', price: '', currency: 'USD', description: '' });
   };
 
   const generateQR = (productId) => {
@@ -62,6 +71,20 @@ const MerchantDashboard = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  const copyCheckoutLink = (product) => {
+    const checkoutURL = generateCheckoutURL(product);
+    navigator.clipboard.writeText(checkoutURL).then(() => {
+      alert('¡Enlace de checkout copiado al portapapeles!');
+    }).catch(() => {
+      alert('No se pudo copiar el enlace');
+    });
+  };
+
+  const testCheckoutLink = (product) => {
+    const checkoutURL = generateCheckoutURL(product);
+    window.open(checkoutURL, '_blank');
   };
 
   return (
@@ -128,6 +151,12 @@ const MerchantDashboard = () => {
                   <option value="EUR">EUR</option>
                   <option value="MXN">MXN</option>
                 </select>
+                <input
+                  type="text"
+                  placeholder="Product Description (optional)"
+                  value={newProduct.description}
+                  onChange={(e) => setNewProduct({...newProduct, description: e.target.value})}
+                />
                 <button onClick={handleAddProduct}>Add Product</button>
               </div>
             </div>
@@ -140,6 +169,7 @@ const MerchantDashboard = () => {
                     <div className="product-info">
                       <h4>{product.name}</h4>
                       <p>{product.price} {product.currency}</p>
+                      {product.description && <p className="product-desc">{product.description}</p>}
                     </div>
                     <div className="product-actions">
                       {product.qrGenerated ? (
@@ -156,6 +186,18 @@ const MerchantDashboard = () => {
                             onClick={() => downloadQR(product)}
                           >
                             Download QR
+                          </button>
+                          <button 
+                            className="copy-link-button"
+                            onClick={() => copyCheckoutLink(product)}
+                          >
+                            Copy Link
+                          </button>
+                          <button 
+                            className="test-link-button"
+                            onClick={() => testCheckoutLink(product)}
+                          >
+                            Test Checkout
                           </button>
                         </div>
                       ) : (
@@ -180,10 +222,12 @@ const MerchantDashboard = () => {
                         />
                       </div>
                       <div className="qr-info">
-                        <p><strong>Payment Information:</strong></p>
+                        <p><strong>Checkout Information:</strong></p>
                         <p>Product: {product.name}</p>
                         <p>Price: {product.price} {product.currency}</p>
-                        <p>Product ID: {product.id}</p>
+                        <p>When scanned, this QR code will direct customers to:</p>
+                        <code className="checkout-url">{generateCheckoutURL(product)}</code>
+                        <p><em>Customers will be taken to the checkout page where they can complete their purchase.</em></p>
                       </div>
                     </div>
                   )}
