@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Mini Marketplace QR</title>
+  
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Pantalla de login -->
+    <div id="login">
+      <h2>Iniciar Sesión</h2>
+      <div class="form-group">
+        <label for="role">Entrar como:</label>
+        <select id="role">
+          <option value="cliente">Cliente</option>
+          <option value="vendedor">Vendedor</option>
+        </select>
+      </div>
+      <button onclick="login()">Entrar</button>
+    </div>
+
+    <!-- Panel de vendedor -->
+    <div id="vendedorPanel" class="hidden">
+      <h2>Panel del Vendedor</h2>
+      <div class="form-group">
+        <input type="text" id="productName" placeholder="Nombre del producto">
+      </div>
+      <div class="form-group">
+        <input type="number" id="productPrice" placeholder="Precio del producto">
+      </div>
+      <div class="form-group">
+        <input type="stock" id="stockProduct" placeholder="Stock del producto">
+      </div>
+      <button onclick="addProduct()">Agregar Producto</button>
+      <div class="products" id="sellerProducts"></div>
+    </div>
+
+    <!-- Panel de cliente -->
+    <div id="clientePanel" class="hidden">
+      <h2>Panel del Cliente</h2>
+      <div class="products" id="clientProducts"></div>
+    <button onclick="addProduct()">Agregar Producto</button>
+
+    </div>
+  </div>
+
+  <!-- Librería para QR -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+  <script src="js/back.js"></script>
+</body>
+</html>
