@@ -1,6 +1,6 @@
 import express from "express";
 import mongoose from "mongoose";
-import cors from "cors"; // ← Importar CORS
+import cors from "cors";
 import userRoutes from "./routes/userRoutes.js";
 import walletRoutes from "./routes/walletRoutes.js";
 import clientRoutes from "./routes/clientRoutes.js";
