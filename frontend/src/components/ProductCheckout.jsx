@@ -1,6 +1,52 @@
 import React, { useState} from 'react';
 import './ProductCheckout.css';
 
+// Función para llamar a la API de pago
+const executeInterledgerPaymentAPI = async ({
+    value,
+    privateKey,
+    keyId,
+    clientWalletUrl,
+    sendingWalletUrl,
+    receivingWalletUrl
+}) => {
+    try {
+        console.log('Ejecutando pago con API:', {
+            value, sendingWalletUrl, receivingWalletUrl
+        });
+
+        const response = await fetch('/api/payment', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                value,
+                privateKey,
+                keyId,
+                clientWalletUrl,
+                sendingWalletUrl,
+                receivingWalletUrl
+            })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+        }
+
+        const resultado = await response.json();
+        return resultado;
+
+    } catch (error) {
+        console.error("Error durante el pago con API:", error);
+        return {
+            success: false,
+            error: error.message
+        };
+    }
+};
+
 const ProductCheckout = ({ 
   productName = "Producto Ejemplo",
   price = 100,
@@ -14,6 +60,10 @@ const ProductCheckout = ({
   const [selectedWallet, setSelectedWallet] = useState(null);
   const [userWalletsList, setUserWalletsList] = useState(userWallets);
   const [isLoading, setIsLoading] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [walletToConfirm, setWalletToConfirm] = useState('');
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [paymentResult, setPaymentResult] = useState(null);
 
   // Simulación de consulta a la base de datos para obtener wallets del usuario
   const fetchUserWallets = async () => {
@@ -25,9 +75,9 @@ const ProductCheckout = ({
       
       // Simulación de datos
       const mockWallets = [
-        { id: 1, name: 'Wallet Principal', address: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh' },
-        { id: 2, name: 'Wallet Secundaria', address: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4' },
-        { id: 3, name: 'Wallet Trading', address: 'bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3' }
+        { id: 1, name: 'Wallet Principal', address: 'https://ilp.interledger-test.dev/522a2e4d' },
+        { id: 2, name: 'Wallet Secundaria', address: 'https://ilp.interledger-test.dev/wallet2' },
+        { id: 3, name: 'Wallet Trading', address: 'https://ilp.interledger-test.dev/wallet3' }
       ];
       setUserWalletsList(mockWallets);
     } catch (error) {
@@ -49,14 +99,223 @@ const ProductCheckout = ({
   };
 
   const handleProceedWithWallet = (walletAddress) => {
-    console.log('Procesando compra con wallet:', walletAddress);
-    alert(`Procesando compra de ${productName} por ${price} ${currency} con wallet: ${walletAddress}`);
+    // Si es 'default-wallet', usar una wallet por defecto
+    const finalWalletAddress = walletAddress === 'default-wallet' 
+      ? 'https://ilp.interledger-test.dev/522a2e4d' 
+      : walletAddress;
+    
+    setWalletToConfirm(finalWalletAddress);
+    setShowConfirmation(true);
+  };
+
+const handleConfirmWallet = async () => {
+    setIsProcessingPayment(true);
+    setShowConfirmation(false);
+    setPaymentResult(null);
+
+    try {
+        const startResponse = await fetch('http://localhost:3000/api/payment/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                value: price.toString(),
+                privateKey: "private_cliente.key",
+                keyId: "df16d5e7-d5f5-4e11-9ab2-56df00346567",
+                clientWalletUrl: "https://ilp.interledger-test.dev/jlflousd",
+                sendingWalletUrl: walletToConfirm,
+                receivingWalletUrl: "https://ilp.interledger-test.dev/jlflousd"
+            })
+        });
+
+        const startData = await startResponse.json();
+
+        // Verificar si la respuesta contiene un objeto outgoingPaymentGrant
+        if (startData.requiresRedirect && startData.redirectUrl) {
+    console.log("Se requiere aprobación del usuario. Abriendo ventana de autenticación...");
+    const redirectUrl = startData.redirectUrl;
+    window.open(redirectUrl, '_blank');
+
+    alert('Por favor, aprueba el pago en la nueva ventana. Después vuelve a esta página para ver el resultado.');
+
+    const { continueUri, continueAccessToken, quoteId, sendingWalletUrl } = startData;
+
+const checkApproval = setInterval(async () => {
+    try {
+        const continueResponse = await fetch('http://localhost:3000/api/payment/continue', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ continueUri, continueAccessToken, quoteId, sendingWalletUrl })
+        });
+
+        const continueData = await continueResponse.json();
+
+        if (continueData.success) {
+            clearInterval(checkApproval);
+            setPaymentResult({
+                success: true,
+                message: "¡Pago exitoso!",
+                details: continueData.outgoingPayment.details
+            });
+            console.log("¡Pago exitoso!");
+        }
+    } catch (error) {
+        console.error("Esperando aprobación del usuario...", error);
+    }
+}, 3000);
+            
+}
+ else if (startData.success) {
+            setPaymentResult({
+                success: true,
+                message: "¡Pago exitoso!",
+                details: startData.outgoingPayment.details
+            });
+            console.log("¡Pago exitoso!");
+        } else {
+            setPaymentResult({
+                success: false,
+                message: "Error en el pago",
+                error: startData.error
+            });
+            console.log("Error:", startData.error);
+        }
+
+    } catch (error) {
+        setPaymentResult({
+            success: false,
+            message: "Error procesando el pago",
+            error: error.message
+        });
+        console.error("Error ejecutando el pago:", error);
+    } finally {
+        setIsProcessingPayment(false);
+    }
+};
+
+  const handleCancelConfirmation = () => {
+    setShowConfirmation(false);
+    setWalletToConfirm('');
   };
 
   const handleLogin = () => {
     console.log('Redirigir a login');
     alert('Redirigiendo a página de login...');
   };
+
+  const resetPayment = () => {
+    setPaymentResult(null);
+    setWalletInput('');
+    setSelectedWallet(null);
+    setWalletToConfirm('');
+  };
+
+  // Mostrar resultado del pago
+  if (paymentResult) {
+    return (
+      <div className="merchant-dashboard">
+        <div className="dashboard-header">
+          <h2>Resultado del Pago</h2>
+        </div>
+
+        <div className="tab-content">
+          <div className="payment-result">
+            <div className={`result-card ${paymentResult.success ? 'success' : 'error'}`}>
+              <h3>{paymentResult.message}</h3>
+              
+              {paymentResult.success ? (
+                <div className="success-details">
+                  <p><strong>Producto:</strong> {productName}</p>
+                  <p><strong>Precio:</strong> {price} {currency}</p>
+                  <p><strong>Wallet utilizada:</strong> {walletToConfirm}</p>
+                  <div className="payment-summary">
+                    <p><strong>El comprador pagó:</strong> {paymentResult.details.compradorPago} {paymentResult.details.assetCode}</p>
+                    <p><strong>El vendedor recibió:</strong> {paymentResult.details.vendedorRecibio} {paymentResult.details.assetCode}</p>
+                  </div>
+                  <button onClick={resetPayment} className="new-payment-button">
+                    Realizar otra compra
+                  </button>
+                </div>
+              ) : (
+                <div className="error-details">
+                  <p><strong>Error:</strong> {paymentResult.error}</p>
+                  <button onClick={resetPayment} className="retry-button">
+                    Intentar nuevamente
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Mostrar pantalla de procesamiento
+  if (isProcessingPayment) {
+    return (
+      <div className="merchant-dashboard">
+        <div className="dashboard-header">
+          <h2>Procesando Pago</h2>
+        </div>
+
+        <div className="tab-content">
+          <div className="processing-section">
+            <div className="processing-card">
+              <div className="loading-spinner"></div>
+              <h3>Procesando tu pago...</h3>
+              <p>Por favor espera mientras procesamos tu transacción con Interledger a través de nuestra API.</p>
+              <p><strong>Wallet:</strong> {walletToConfirm}</p>
+              <p><strong>Monto:</strong> {price} {currency}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Mostrar confirmación de wallet
+  if (showConfirmation) {
+    return (
+      <div className="merchant-dashboard">
+        <div className="dashboard-header">
+          <h2>Confirmar Wallet</h2>
+        </div>
+
+        <div className="tab-content">
+          <div className="confirmation-section">
+            <div className="confirmation-card">
+              <h3>Confirmar tu wallet</h3>
+              
+              <div className="product-summary-mini">
+                <p><strong>Producto:</strong> {productName}</p>
+                <p><strong>Precio:</strong> {price} {currency}</p>
+              </div>
+
+              <div className="wallet-confirmation">
+                <p><strong>Wallet a utilizar:</strong></p>
+                <div className="wallet-display">
+                  {walletToConfirm}
+                </div>
+              </div>
+
+              <p className="confirmation-text">
+                ¿Confirmas que deseas usar esta wallet para completar la compra?
+              </p>
+
+              <div className="confirmation-buttons">
+                <button onClick={handleConfirmWallet} className="confirm-button">
+                  Confirmar y Pagar
+                </button>
+                <button onClick={handleCancelConfirmation} className="cancel-button">
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!isLoggedIn) {
     return (
@@ -95,7 +354,7 @@ const ProductCheckout = ({
                     <input
                       type="text"
                       id="walletAddress"
-                      placeholder="Ingresa la URL de tu wallet"
+                      placeholder="Ingresa la URL de tu wallet (ej: https://ilp.interledger-test.dev/tu-wallet)"
                       value={walletInput}
                       onChange={(e) => setWalletInput(e.target.value)}
                       className="wallet-input"
