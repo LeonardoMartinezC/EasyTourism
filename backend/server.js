@@ -1,4 +1,4 @@
-import {app} from "./connect_db.js";
+import app from "./connect_db.js";
 
 const PORT = process.env.PORT || 3000;
 
