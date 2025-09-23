@@ -1,15 +1,25 @@
 // App.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './App.css';
 import MerchantDashboard from './components/MerchantDashboard';
 import TouristInterface from './components/TouristInterface';
 import RoleSelector from './components/RoleSelector';
+import ProductCheckout from './components/ProductCheckout';
 import AuthModule from './components/AuthModule';
 import RegisterModule from './components/RegisterModule';
 
 function App() {
-  const [currentView, setCurrentView] = useState('auth'); // 'auth', 'register', 'role-selector', 'merchant', 'tourist'
+  const [currentView, setCurrentView] = useState('role-selector');
   const [user, setUser] = useState(null); // Estado del usuario autenticado
+  
+  // Detectar si llegamos desde un QR al cargar la página
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.has('id') && urlParams.has('name')) {
+      // Si hay parámetros de producto, mostrar directamente el checkout
+      setCurrentView('checkout');
+    }
+  }, []);
 
   const handleRoleSelect = (role) => {
     console.log('Role selected:', role);
@@ -17,16 +27,24 @@ function App() {
   };
 
   const handleBackToRoleSelect = () => {
+    // Limpiar la URL si venimos de checkout
+    if (currentView === 'checkout') {
+      window.history.pushState({}, '', window.location.pathname);
+    }
     setCurrentView('role-selector');
   };
 
   const handleLoginSuccess = (userData) => {
     setUser(userData);
-    setCurrentView('role-selector');
+    setCurrentView('role-selector'); // Volver a la página principal después del login
   };
 
   const handleLogout = () => {
     setUser(null);
+    setCurrentView('role-selector'); // Volver a la página principal después del logout
+  };
+
+  const handleShowAuth = () => {
     setCurrentView('auth');
   };
 
@@ -40,7 +58,7 @@ function App() {
 
   const handleRegistrationSuccess = (userData) => {
     setUser(userData);
-    setCurrentView('role-selector');
+    setCurrentView('role-selector'); // Volver a la página principal después del registro
   };
 
   console.log('Current view:', currentView);
@@ -64,24 +82,23 @@ function App() {
                 </button>
               </div>
             ) : (
-              currentView !== 'auth' && currentView !== 'register' && (
-                <div className="auth-buttons">
-                  <button className="login-button" onClick={handleShowLogin}>
-                    Iniciar Sesión
-                  </button>
-                  <button className="register-button" onClick={handleShowRegister}>
-                    Registrarse
-                  </button>
-                </div>
-              )
+              <div className="auth-buttons">
+                <button className="login-button" onClick={handleShowAuth}>
+                  Iniciar Sesión
+                </button>
+                <button className="register-button" onClick={handleShowRegister}>
+                  Registrarse
+                </button>
+              </div>
             )}
           </div>
         </div>
 
-        {/* Botón de cambiar rol */}
-        {currentView !== 'role-selector' && currentView !== 'auth' && currentView !== 'register' && user && (
+        {/* Botón de navegación */}
+        {currentView !== 'role-selector' && (
           <button className="back-button" onClick={handleBackToRoleSelect}>
-            ← Change Role
+            ← {currentView === 'checkout' ? 'Back to Home' : 
+               currentView === 'auth' || currentView === 'register' ? 'Volver al Inicio' : 'Change Role'}
           </button>
         )}
       </header>
@@ -101,12 +118,26 @@ function App() {
           />
         )}
 
-        {currentView === 'role-selector' && user && (
+        {currentView === 'role-selector' && (
           <RoleSelector onRoleSelect={handleRoleSelect} />
         )}
         
-        {currentView === 'merchant' && user && <MerchantDashboard user={user} />}
-        {currentView === 'tourist' && user && <TouristInterface user={user} />}
+        {currentView === 'merchant' && (
+          <MerchantDashboard user={user} />
+        )}
+        
+        {currentView === 'tourist' && (
+          <TouristInterface user={user} />
+        )}
+        
+        {currentView === 'checkout' && (
+          <ProductCheckout 
+            isLoggedIn={!!user}
+            userWallets={user?.wallets || []}
+            user={user}
+            onReturn={handleBackToRoleSelect}
+          />
+        )}
       </main>
 
       <footer className="app-footer">
