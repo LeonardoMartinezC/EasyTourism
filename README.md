@@ -1,13 +1,12 @@
 # EasyTourism
 
+# Problematica
 
 Los pagos internacionales enfrentan desafíos importantes que afectan a empresas y consumidores. Uno de los mayores obstáculos es el alto costo. Las comisiones bancarias y las tarifas de conversión de moneda a menudo son elevadas, lo que reduce las ganancias de las empresas y el dinero que llega a su destino. Este problema es especialmente grave en sectores como el de viajes, donde las transacciones internacionales son muy frecuentes.
 Además de los costos, la velocidad es otro gran problema. Las transacciones internacionales pueden tardar varios días en completarse debido a la participación de múltiples bancos y la necesidad de cumplir con diversas regulaciones en distintos países. Esta lentitud puede ser un gran inconveniente para empresas y clientes que necesitan liquidez y rapidez.
 Por otro lado, la integración de sistemas es una tarea compleja. La falta de un lenguaje común entre las plataformas bancarias y los servicios financieros hace que conectar los sistemas sea un desafío, lo que aumenta los costos y la complejidad operativa. Finalmente, la seguridad y el cumplimiento normativo son preocupaciones constantes. La ausencia de protocolos de seguridad sólidos y estándares abiertos hace que las transacciones sean vulnerables a fraudes y a posibles sanciones legales. Todos estos factores limitan la rentabilidad, aumentan los costos y reducen la confianza, especialmente en una economía globalizada.
 
-
-
-
+# Propuesta
 
 Plataforma web para comerciantes y turistas usando *Open Payments*. Permite registrar productos/servicios, generar códigos QR de pago y visualizar transacciones.
 
@@ -100,21 +99,17 @@ Reduce riesgos asociados a llevar efectivo o tarjetas internacionales.
 - *Backend*: Floreano Hernández José Luis , Velázquez Matus Álvaro Alexander
 - *Frontend*: Salazar Bravo Alejandro Román, Martinez Contreras Leonardo
 
-
+git clone https://github.com/LeonardoMartinezC/EasyTourism.git
+cd EasyTourism
 
 Ejecucion de Backend
 cd backend
 npm install
 node server.js
 
-
-
 Ejecucion de Frontend
-git clone https://github.com/LeonardoMartinezC/EasyTourism.git
-cd EasyTourism
 
-
-# Selecciona React + JavaScript o React + TypeScript
+# Selecciona React + JavaScript o React
 cd frontend
 npm install
 npm run dev
