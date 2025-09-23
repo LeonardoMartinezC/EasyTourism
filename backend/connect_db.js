@@ -9,7 +9,7 @@ const app = express();
 app.use(express.json());
 
 // Conexión a MongoDB
-mongoose.connect("mongodb://localhost:27017/miBaseDeDatos")
+mongoose.connect("mongodb+srv://easytourismdb:5HONLyQlIEyerG19@cluster0.kpevddz.mongodb.net/")
     .then(() => console.log("✅ Conectado a MongoDB"))
     .catch(err => console.error("❌ Error de conexión:", err));
 

@@ -67,7 +67,7 @@ async function createClient(walletId) {
 // 🔍 BUSCAR USER POR EMAIL
 // ======================
 async function getUserByEmail(email) {
-  const response = await fetch(`${BASE_URL}/users/email/${email}`);
+  const response = await fetch(`${BASE_URL}/users/${email}`);
   const data = await response.json();
   console.log(`📧 Resultado para ${email}:`, data);
   return data._id;
@@ -105,12 +105,12 @@ async function deleteClient(clientId) {
 // ======================
 async function main() {
   try {
-    const userId = await createUser();
+    // const userId = await createUser();
     // const walletId = await createWallet(userId);
     // const clientId = await createClient(walletId);
 
-    // console.log("\n🔎 Obteniendo todos los datos:");
-    // await getAll();
+    console.log("\n🔎 Obteniendo todos los datos:");
+    await getAll();
 
     // console.log("\n🗑️ Eliminando cliente...");
     // await deleteClient(clientId);
