@@ -67,10 +67,18 @@ async function createClient(walletId) {
 // 🔍 BUSCAR USER POR EMAIL
 // ======================
 async function getUserByEmail(email) {
-  const response = await fetch(`${BASE_URL}/users/${email}`);
-  const data = await response.json();
-  console.log(`📧 Resultado para ${email}:`, data);
-  return data._id;
+  try {
+    const response = await fetch(`${BASE_URL}/users/${email}`);
+    if (!response.ok) throw new Error(`Error en la petición: ${response.status}`);
+    
+    const data = await response.json();
+    console.log(`📧 Resultado para ${email}:`, data);
+    
+    return data._id; // o puedes devolver todo el objeto si lo necesitas
+  } catch (error) {
+    console.error("❌ Error al buscar usuario por email:", error.message);
+    return null;
+  }
 }
 
 // ======================
@@ -87,16 +95,66 @@ async function getAll() {
   console.log("\n🔑 Clients:", clients);
 }
 
-// ======================
-// 🔴 ELIMINAR UN CLIENTE
-// ======================
+// 🗑️ Eliminar UN cliente por ID
 async function deleteClient(clientId) {
   const response = await fetch(`${BASE_URL}/clients/${clientId}`, {
     method: "DELETE",
   });
-
   const data = await response.json();
   console.log("🗑️ Cliente eliminado:", data);
+}
+
+// 🗑️ Eliminar TODOS los clientes
+async function deleteAllClients() {
+  const response = await fetch(`${BASE_URL}/clients`, {
+    method: "DELETE",
+  });
+  const data = await response.json();
+  console.log("🗑️ Todos los clientes eliminados:", data);
+}
+
+// 🗑️ Eliminar UNA wallet por ID
+async function deleteWallet(walletId) {
+  const response = await fetch(`${BASE_URL}/wallets/${walletId}`, {
+    method: "DELETE",
+  });
+  const data = await response.json();
+  console.log("🗑️ Wallet eliminada:", data);
+}
+
+// 🗑️ Eliminar TODAS las wallets
+async function deleteAllWallets() {
+  const response = await fetch(`${BASE_URL}/wallets`, {
+    method: "DELETE",
+  });
+  const data = await response.json();
+  console.log("🗑️ Todas las wallets eliminadas:", data);
+}
+
+// 🗑️ Eliminar UN usuario por email
+async function deleteUserByEmail(email) {
+  const response = await fetch(`${BASE_URL}/users/${email}`, {
+    method: "DELETE",
+  });
+  const data = await response.json();
+  console.log("🗑️ Usuario eliminado:", data);
+}
+
+// 🗑️ Eliminar TODOS los usuarios
+async function deleteAllUsers() {
+  const response = await fetch(`${BASE_URL}/users`, {
+    method: "DELETE",
+  });
+  const data = await response.json();
+  console.log("🗑️ Todos los usuarios eliminados:", data);
+}
+
+async function deleteEntireDatabase() {
+  const response = await fetch(`${BASE_URL}/admin/database`, {
+    method: "DELETE",
+  });
+  const data = await response.json();
+  console.log("🗑️ Toda la base de datos eliminada:", data);
 }
 
 
@@ -119,8 +177,11 @@ async function main() {
     // await getAll();
 
     console.log("\n📧 Buscando usuario por email...");
-    const foundId = await getUserByEmail("alex@example.com");
+    const foundId = await getUserByEmail('alex@example.com');
     console.log(`🔑 ID encontrado: ${foundId}`);
+
+    // console.log("\n Eliminando base de datos");
+    // await deleteEntireDatabase();
 
   } catch (error) {
     console.error("❌ Error en las pruebas:", error);

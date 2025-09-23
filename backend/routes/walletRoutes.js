@@ -58,4 +58,15 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
+// DELETE todas las wallets
+router.delete("/", async (req, res) => {
+  try {
+    const result = await Wallet.deleteMany({});
+    res.status(200).json({ message: `Se eliminaron ${result.deletedCount} wallets` });
+  } catch (error) {
+    res.status(500).json({ error: "Error al eliminar todas las wallets" });
+  }
+});
+
+
 export default router;

@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import userRoutes from "./routes/userRoutes.js";
 import walletRoutes from "./routes/walletRoutes.js";
 import clientRoutes from "./routes/clientRoutes.js";
+import adminRouter from "./routes/admin.js"
 
 const app = express();
 
@@ -14,6 +15,8 @@ mongoose.connect("mongodb+srv://easytourismdb:5HONLyQlIEyerG19@cluster0.kpevddz.
     .catch(err => console.error("❌ Error de conexión:", err));
 
 // Rutas
+app.use("/admin", adminRouter);
+
 app.use("/users", userRoutes);
 app.use("/wallets", walletRoutes);
 app.use("/clients", clientRoutes);

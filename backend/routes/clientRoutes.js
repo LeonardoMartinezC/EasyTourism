@@ -17,7 +17,7 @@ router.get("/", async (req, res) => {
     }
 });
 
-// ✅ POST crear cliente
+// POST crear cliente
 router.post("/", async (req, res) => {
   try {
     const newClient = new Client(req.body);
@@ -28,7 +28,7 @@ router.post("/", async (req, res) => {
   }
 });
 
-// ✅ PUT actualizar cliente por id
+// PUT actualizar cliente por id
 router.put("/:id", async (req, res) => {
   try {
     const updatedClient = await Client.findByIdAndUpdate(req.params.id, req.body, { new: true });
@@ -39,7 +39,7 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-// ✅ DELETE eliminar cliente por id
+// DELETE eliminar cliente por id
 router.delete("/:id", async (req, res) => {
   try {
     const deletedClient = await Client.findByIdAndDelete(req.params.id);
@@ -47,6 +47,16 @@ router.delete("/:id", async (req, res) => {
     res.status(200).json({ message: "Cliente eliminado correctamente" });
   } catch (error) {
     res.status(500).json({ error: "Error al eliminar cliente" });
+  }
+});
+
+// DELETE todos los clients
+router.delete("/", async (req, res) => {
+  try {
+    const result = await Client.deleteMany({});
+    res.status(200).json({ message: `Se eliminaron ${result.deletedCount} clientes` });
+  } catch (error) {
+    res.status(500).json({ error: "Error al eliminar todos los clientes" });
   }
 });
 

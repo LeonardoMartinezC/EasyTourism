@@ -30,10 +30,25 @@ router.get("/:id", async (req, res) => {
 // GET por email
 router.get("/:email", async(req, res) => {
     try {
+        console.log("📧 Email recibido:", req.params.email);
+        console.log("🔍 Buscando en la base de datos...");
+        
         const user = await User.findOne({ email: req.params.email });
-        if (!user) return res.status(404).json({ error:"Usuario no encontrado" });
+        
+        console.log("👤 Usuario encontrado:", user);
+        
+        if (!user) {
+            console.log("❌ Usuario no encontrado");
+            return res.status(404).json({ error:"Usuario no encontrado" });
+        }
+        
+        console.log("✅ Enviando respuesta exitosa");
+        res.status(200).json(user);
+        
     } catch (error) {
-        res.status(500).json({ error: "Error al busca usurio" });
+        console.error("💥 Error en el catch:", error);
+        console.error("💥 Stack trace:", error.stack);
+        res.status(500).json({ error: "Error al buscar usuario", details: error.message });
     }
 });
 
@@ -75,5 +90,16 @@ router.delete("/:email", async (req, res) => {
     res.status(500).json({ error: "Error al eliminar el usuario" });
   }
 });
+
+// DELETE todos los users
+router.delete("/", async (req, res) => {
+  try {
+    const result = await User.deleteMany({});
+    res.status(200).json({ message: `Se eliminaron ${result.deletedCount} usuarios` });
+  } catch (error) {
+    res.status(500).json({ error: "Error al eliminar todos los usuarios" });
+  }
+});
+
 
 export default router;
