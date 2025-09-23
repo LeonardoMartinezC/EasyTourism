@@ -1,6 +1,7 @@
 // components/TouristInterface.js
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './TouristInterface.css';
+import QRCode from 'qrcodejs'; // necesitas instalar o importar el script
 
 const TouristInterface = () => {
   const [currentStep, setCurrentStep] = useState('scan'); // 'scan', 'confirm', 'success'
@@ -9,6 +10,8 @@ const TouristInterface = () => {
     currency: 'USD',
     amount: 0
   });
+
+  const qrRef = useRef(null);
 
   const mockProducts = {
     'qr123': { name: 'Handcrafted Souvenir', price: 25.99, originalCurrency: 'USD' },
@@ -28,14 +31,14 @@ const TouristInterface = () => {
   };
 
   const handlePayment = () => {
-    // Simulate payment processing
+    // Simula el procesamiento del pago
     setTimeout(() => {
       setCurrentStep('success');
     }, 2000);
   };
 
   const convertCurrency = (amount, fromCurrency, toCurrency) => {
-    // Mock conversion rates
+    // Mock de tasas de conversión
     const rates = {
       'USD': { 'EUR': 0.85, 'MXN': 20.0, 'USD': 1 },
       'EUR': { 'USD': 1.18, 'MXN': 23.5, 'EUR': 1 },
@@ -43,6 +46,21 @@ const TouristInterface = () => {
     };
     return amount * rates[fromCurrency][toCurrency];
   };
+
+  // Generar QR dinámico cuando se llega a confirmación
+  useEffect(() => {
+    if (currentStep === 'confirm' && qrRef.current) {
+      qrRef.current.innerHTML = ''; // limpia el contenedor
+      new QRCode(qrRef.current, {
+        text: scannedProduct ? `https://example.com/pay/${scannedProduct.name}` : "https://example.com",
+        width: 128,
+        height: 128,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+  }, [currentStep, scannedProduct]);
 
   return (
     <div className="tourist-interface">
@@ -79,6 +97,12 @@ const TouristInterface = () => {
             <p className="original-price">
               {scannedProduct.price} {scannedProduct.originalCurrency}
             </p>
+          </div>
+
+          {/* Aquí aparece el QR generado */}
+          <div className="qr-section">
+            <h4>Scan this QR to proceed:</h4>
+            <div ref={qrRef}></div>
           </div>
 
           <div className="payment-options">
