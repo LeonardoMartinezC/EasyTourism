@@ -14,13 +14,22 @@ router.get("/", async (req, res) => {
     }
 });
 
-// GET wallets by userId
+// GET products by userId
 router.get("/product/:userId", async (req, res) => {
   try {
-    const product = await Wallet.find({ userId: req.params.userId }).populate("userId");
-    if (!product.length) return res.status(404).json({ error: "No se encontraron productos para este usuario" });
-    res.status(200).json(wallets);
+    // 🆕 Convierte el string del ID a un ObjectId de Mongoose
+    const userIdAsObjectId = new mongoose.Types.ObjectId(req.params.userId);
+
+    // ✅ Realiza la búsqueda usando el ObjectId
+    const products = await Product.find({ userId: userIdAsObjectId });
+
+    if (products.length === 0) {
+      return res.status(404).json({ error: "No se encontraron productos para este usuario" });
+    }
+
+    res.status(200).json(products);
   } catch (error) {
+    console.error("Error al buscar productos por userId:", error);
     res.status(500).json({ error: "Error al buscar productos por userId" });
   }
 });
@@ -28,6 +37,9 @@ router.get("/product/:userId", async (req, res) => {
 // POST crear producto
 router.post("/", async (req, res) => {
   try {
+    // 🆕 Convierte el string del ID del body a un ObjectId de Mongoose
+    req.body.userId = new mongoose.Types.ObjectId(req.body.userId);
+
     const newProduct = new Product(req.body);
     const savedProduct = await newProduct.save();
     res.status(201).json(savedProduct);

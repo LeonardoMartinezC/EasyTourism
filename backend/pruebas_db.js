@@ -93,6 +93,14 @@ async function getAll() {
 
   const clients = await (await fetch(`${BASE_URL}/clients`)).json();
   console.log("\n🔑 Clients:", clients);
+
+  const product = await (await fetch(`${BASE_URL}/products`)).json();
+  console.log("\n Productos:", product);
+}
+
+async function  getProductByID(userid) {
+  const response = await fetch(`${API_URL}/product/${userId}`); 
+  return await handleResponse(response);
 }
 
 // Verificar login (email y password)
@@ -217,6 +225,10 @@ async function main() {
     } else {
       console.log('Error:', loginResult.error);
     }
+
+    console.log("\n Encontrarndo productos por id...");
+    const respuesta = await getProductByID('68d2d889c01eaaf2b9e5ab7b');
+    console.log('Productos de esa ID:', respuesta);
 
   } catch (error) {
     console.error("❌ Error en las pruebas:", error);
