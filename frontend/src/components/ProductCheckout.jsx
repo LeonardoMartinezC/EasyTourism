@@ -13,53 +13,7 @@ const getURLParams = () => {
   };
 };
 
-// Función para llamar a la API de pago
-const executeInterledgerPaymentAPI = async ({
-    value,
-    privateKey,
-    keyId,
-    clientWalletUrl,
-    sendingWalletUrl,
-    receivingWalletUrl
-}) => {
-    try {
-        console.log('Ejecutando pago con API:', {
-            value, sendingWalletUrl, receivingWalletUrl
-        });
-
-        const response = await fetch('/api/payment', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                value,
-                privateKey,
-                keyId,
-                clientWalletUrl,
-                sendingWalletUrl,
-                receivingWalletUrl
-            })
-        });
-
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
-        }
-
-        const resultado = await response.json();
-        return resultado;
-
-    } catch (error) {
-        console.error("Error durante el pago con API:", error);
-        return {
-            success: false,
-            error: error.message
-        };
-    }
-};
-
-const ProductCheckout = ({ 
+const ProductCheckout = ({
   // Props por defecto (fallback si no hay parámetros en URL)
   productName: defaultProductName = "Producto Ejemplo",
   price: defaultPrice = 100,
@@ -89,7 +43,7 @@ const ProductCheckout = ({
   // useEffect para leer parámetros de la URL al cargar el componente
   useEffect(() => {
     const urlParams = getURLParams();
-    
+
     // Si hay parámetros en la URL, usarlos; si no, mantener los valores por defecto
     if (urlParams.name || urlParams.price || urlParams.currency) {
       setProductData({
@@ -98,7 +52,7 @@ const ProductCheckout = ({
         currency: urlParams.currency || defaultCurrency,
         description: urlParams.description || defaultDescription
       });
-      
+
       console.log('Datos del producto cargados desde URL:', {
         name: urlParams.name,
         price: urlParams.price,
@@ -106,7 +60,7 @@ const ProductCheckout = ({
         description: urlParams.description
       });
     }
-  }, []);
+  }, [defaultCurrency, defaultDescription, defaultPrice, defaultProductName]);
 
   // Simulación de consulta a la base de datos para obtener wallets del usuario
   const fetchUserWallets = async () => {
@@ -115,7 +69,7 @@ const ProductCheckout = ({
       // Aquí harías la consulta real a tu API/DB
       // const response = await fetch('/api/user/wallets');
       // const wallets = await response.json();
-      
+
       // Simulación de datos
       const mockWallets = [
         { id: 1, name: 'Wallet Principal', address: 'https://ilp.interledger-test.dev/522a2e4d' },
@@ -143,10 +97,10 @@ const ProductCheckout = ({
 
   const handleProceedWithWallet = (walletAddress) => {
     // Si es 'default-wallet', usar una wallet por defecto
-    const finalWalletAddress = walletAddress === 'default-wallet' 
-      ? 'https://ilp.interledger-test.dev/522a2e4d' 
+    const finalWalletAddress = walletAddress === 'default-wallet'
+      ? 'https://ilp.interledger-test.dev/522a2e4d'
       : walletAddress;
-    
+
     setWalletToConfirm(finalWalletAddress);
     setShowConfirmation(true);
   };
@@ -184,30 +138,29 @@ const handleConfirmWallet = async () => {
             }
 
             const { continueUri, continueAccessToken, quoteId, sendingWalletUrl } = startData;
-            
+
             let paymentCompleted = false;
             let attemptCount = 0;
-            let initialDelay = true;
             const maxAttempts = 60; // 3 minutos total
 
             // Función para formatear la información de pago
-            const formatPaymentInfo = (continueData) => {
+            const formatPaymentInfo = () => {
                 return "¡Pago exitoso!";
             };
 
             // Función para intentar continuar el pago
             const attemptContinuePayment = async () => {
                 if (paymentCompleted) return;
-                
+
                 try {
                     const continueResponse = await fetch('http://localhost:3000/api/payment/continue', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ 
-                            continueUri, 
-                            continueAccessToken, 
-                            quoteId, 
-                            sendingWalletUrl 
+                        body: JSON.stringify({
+                            continueUri,
+                            continueAccessToken,
+                            quoteId,
+                            sendingWalletUrl
                         })
                     });
 
@@ -215,78 +168,78 @@ const handleConfirmWallet = async () => {
 
                     if (continueData.success) {
                         paymentCompleted = true;
-                        
-                        const paymentInfo = formatPaymentInfo(continueData);
-                        
+
+                        const paymentInfo = formatPaymentInfo();
+
                         setPaymentResult({
                             success: true,
                             message: paymentInfo,
                             details: "" // Vacío para evitar duplicación
                         });
-                        
+
                         console.log("¡Pago exitoso!", continueData);
-                        
+
                         if (newWindow && !newWindow.closed) {
                             newWindow.close();
                         }
-                        
+
                         setIsProcessingPayment(false);
                         return true; // Pago completado exitosamente
-                    } 
-                    
+                    }
+
                     // Manejo de errores específicos
                     if (continueData.error) {
                         const errorMsg = continueData.error.toLowerCase();
-                        
+
                         // Estos errores generalmente indican que el pago ya se procesó
-                        if (errorMsg.includes('grant cannot be continued') || 
+                        if (errorMsg.includes('grant cannot be continued') ||
                             errorMsg.includes('request_denied') ||
                             errorMsg.includes('already been used') ||
                             continueData.code === 'request_denied') {
-                            
+
                             console.log("Grant ya utilizado - asumiendo pago exitoso");
                             paymentCompleted = true;
-                            
+
                             setPaymentResult({
                                 success: true,
                                 message: "¡Pago exitoso!",
                                 details: ""
                             });
-                            
+
                             if (newWindow && !newWindow.closed) {
                                 newWindow.close();
                             }
-                            
+
                             setIsProcessingPayment(false);
                             return true;
                         }
-                        
+
                         // Si es un error de "pendiente" o "esperando", continuar intentando
                         if (errorMsg.includes('pending') || errorMsg.includes('waiting')) {
                             console.log("Pago aún pendiente, continuando...");
                             return false; // Continuar intentando
                         }
-                        
+
                         // Error real - detener
                         console.error("Error en el pago:", continueData.error);
                         paymentCompleted = true;
-                        
+
                         setPaymentResult({
                             success: false,
                             message: "Error en el pago",
                             error: continueData.error
                         });
-                        
+
                         setIsProcessingPayment(false);
                         return true; // Detener intentos
                     }
-                    
+
                 } catch (fetchError) {
                     console.error("Error en la petición:", fetchError);
                     // No marcar como completado, continuar intentando
                     return false;
                 }
-                
+
                 return false; // Continuar intentando
             };
 
@@ -295,7 +248,7 @@ const handleConfirmWallet = async () => {
                 const checkApproval = setInterval(async () => {
                     if (paymentCompleted || attemptCount >= maxAttempts) {
                         clearInterval(checkApproval);
-                        
+
                         if (!paymentCompleted && attemptCount >= maxAttempts) {
                             setPaymentResult({
                                 success: false,
@@ -309,14 +262,14 @@ const handleConfirmWallet = async () => {
 
                     attemptCount++;
                     console.log(`Verificando estado del pago... Intento ${attemptCount}/${maxAttempts}`);
-                    
+
                     const completed = await attemptContinuePayment();
                     if (completed) {
                         clearInterval(checkApproval);
                     }
-                    
+
                 }, 3000); // Verificar cada 3 segundos
-                
+
             }, 5000); // Esperar 5 segundos antes del primer intento
 
         } else if (startData.success) {
@@ -377,7 +330,7 @@ const handleConfirmWallet = async () => {
           <div className="payment-result">
             <div className={`result-card ${paymentResult.success ? 'success' : 'error'}`}>
               <h3>{paymentResult.message}</h3>
-              
+
               {paymentResult.success ? (
                 <div className="success-details">
                   <p><strong>Producto:</strong> {productData.name}</p>
@@ -439,7 +392,7 @@ const handleConfirmWallet = async () => {
           <div className="confirmation-section">
             <div className="confirmation-card">
               <h3>Confirmar tu wallet</h3>
-              
+
               <div className="product-summary-mini">
                 <p><strong>Producto:</strong> {productData.name}</p>
                 <p><strong>Precio:</strong> {productData.price} {productData.currency}</p>
@@ -496,7 +449,7 @@ const handleConfirmWallet = async () => {
             {/* Sección de Wallet para usuario no logueado */}
             <div className="wallet-section">
               <h3>¿Quieres compartir la dirección de tu wallet para comprar este producto?</h3>
-              
+
               <div className="no-session-message">
                 <p>No hay sesión iniciada</p>
               </div>
@@ -513,7 +466,7 @@ const handleConfirmWallet = async () => {
                       onChange={(e) => setWalletInput(e.target.value)}
                       className="wallet-input"
                     />
-                    <button 
+                    <button
                       onClick={() => handleProceedWithWallet(walletInput)}
                       disabled={!walletInput.trim()}
                       className="proceed-button"
@@ -562,24 +515,24 @@ const handleConfirmWallet = async () => {
           {/* Sección de Wallet para usuario logueado */}
           <div className="wallet-section">
             <h3>¿Quieres compartir la dirección de tu wallet para comprar este producto?</h3>
-            
+
             <div className="logged-in-options">
               <div className="wallet-choice">
-                <button 
+                <button
                   onClick={() => handleProceedWithWallet('default-wallet')}
                   className="default-wallet-button"
                 >
                   Usar mi wallet por defecto
                 </button>
-                
+
                 <div className="wallet-selector-container">
-                  <button 
+                  <button
                     onClick={handleWalletSelectorClick}
                     className="wallet-selector-button"
                   >
                     Elegir otra wallet {showWalletSelector ? '▲' : '▼'}
                   </button>
-                  
+
                   {showWalletSelector && (
                     <div className="wallet-dropdown">
                       {isLoading ? (
@@ -587,7 +540,7 @@ const handleConfirmWallet = async () => {
                       ) : (
                         <>
                           {userWalletsList.map((wallet) => (
-                            <div 
+                            <div
                               key={wallet.id}
                               className="wallet-option"
                               onClick={() => handleWalletSelection(wallet)}
@@ -610,7 +563,7 @@ const handleConfirmWallet = async () => {
                     <span className="wallet-name">{selectedWallet.name}</span>
                     <span className="wallet-address">{selectedWallet.address}</span>
                   </div>
-                  <button 
+                  <button
                     onClick={() => handleProceedWithWallet(selectedWallet.address)}
                     className="proceed-button"
                   >

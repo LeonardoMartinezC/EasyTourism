@@ -1,14 +1,15 @@
 // Importar la función
 import { executeInterledgerPayment } from './pagar.js';
+import 'dotenv/config';
 
 // Usar la función
 const resultado = await executeInterledgerPayment({
     value: "97", // Monto que quieres enviar
-    privateKey: "private_cliente.key",
-    keyId: "df16d5e7-d5f5-4e11-9ab2-56df00346567",
-    clientWalletUrl: "https://ilp.interledger-test.dev/jlflousd",
-    sendingWalletUrl: "https://ilp.interledger-test.dev/522a2e4d", 
-    receivingWalletUrl: "https://ilp.interledger-test.dev/jlflousd"
+    privateKey: process.env.OPEN_PAYMENTS_PRIVATE_KEY_PATH,
+    keyId: process.env.OPEN_PAYMENTS_KEY_ID,
+    clientWalletUrl: process.env.OPEN_PAYMENTS_CLIENT_WALLET_URL,
+    sendingWalletUrl: process.env.OPEN_PAYMENTS_SENDING_WALLET_URL,
+    receivingWalletUrl: process.env.OPEN_PAYMENTS_RECEIVING_WALLET_URL
 });
 
 if (resultado.success) {

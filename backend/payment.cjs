@@ -1,6 +1,7 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const cors = require('cors');
+require('dotenv').config();
 
 // Importa las funciones que has creado en pagar.js
 const { executeInterledgerPayment, continueInterledgerPayment } = require('./pagar.js');
@@ -10,10 +11,14 @@ const PORT = process.env.PORT || 3000;
 
 // Valores por defecto
 const DEFAULT_CONFIG = {
-    privateKey: "private_cliente.key",
-    keyId: "df16d5e7-d5f5-4e11-9ab2-56df00346567",
-    clientWalletUrl: "https://ilp.interledger-test.dev/jlflousd"
+    privateKey: process.env.OPEN_PAYMENTS_PRIVATE_KEY_PATH,
+    keyId: process.env.OPEN_PAYMENTS_KEY_ID,
+    clientWalletUrl: process.env.OPEN_PAYMENTS_CLIENT_WALLET_URL
 };
+
+if (Object.values(DEFAULT_CONFIG).some((value) => !value)) {
+    throw new Error('Falta configuración de Open Payments. Revisa backend/.env.example.');
+}
 
 // Middleware para procesar JSON y habilitar CORS
 app.use(bodyParser.json());
@@ -79,7 +84,7 @@ app.post('/api/payment/start', async (req, res) => {
 app.post('/api/payment/continue', async (req, res) => {
     try {
         const { continueUri, continueAccessToken, quoteId, sendingWalletUrl } = req.body;
-        
+
         // Validar parámetros requeridos
         if (!continueUri || !continueAccessToken || !quoteId || !sendingWalletUrl) {
             return res.status(400).json({
@@ -87,9 +92,9 @@ app.post('/api/payment/continue', async (req, res) => {
                 error: 'Faltan parámetros requeridos para continuar el pago'
             });
         }
-        
+
         console.log('Intentando continuar el pago...');
-        
+
         // Usar las credenciales por defecto
         const resultado = await continueInterledgerPayment({
             continueUri,
@@ -99,9 +104,9 @@ app.post('/api/payment/continue', async (req, res) => {
             privateKey: DEFAULT_CONFIG.privateKey,
             keyId: DEFAULT_CONFIG.keyId
         });
-        
+
         console.log('Pago continuado exitosamente:', resultado);
-        
+
         // Extraer información de montos del outgoingPayment si está disponible
         let paymentDetails = {
             success: true,
@@ -118,9 +123,9 @@ app.post('/api/payment/continue', async (req, res) => {
                 receiveAmount: resultado.outgoingPayment.receiveAmount
             };
         }
-        
+
         res.json(paymentDetails);
-        
+
     } catch (error) {
         console.error('Error en API de pago (continue):', {
             message: error.message,
@@ -128,15 +133,15 @@ app.post('/api/payment/continue', async (req, res) => {
             code: error.code,
             description: error.description
         });
-       
+
         // Manejo específico para diferentes tipos de errores de grant
         if (error.status === 401 || error.code === 'request_denied') {
-           
+
             // Verificar descripción específica del error
             if (error.description === 'grant cannot be continued' ||
                 error.message?.includes('grant cannot be continued') ||
                 error.message?.includes('already been used')) {
-               
+
                 console.log('Grant ya utilizado - interpretando como pago exitoso');
                 return res.json({
                     success: true,
@@ -146,7 +151,7 @@ app.post('/api/payment/continue', async (req, res) => {
                     note: 'Los detalles específicos de montos deben verificarse en el wallet'
                 });
             }
-           
+
             // Otros errores 401 podrían ser grants expirados después de pago exitoso
             if (error.message?.includes('unauthorized') || error.message?.includes('expired')) {
                 console.log('Grant expirado - posiblemente después de pago exitoso');
@@ -158,7 +163,7 @@ app.post('/api/payment/continue', async (req, res) => {
                 });
             }
         }
-       
+
         // Para errores 400 que podrían indicar estado de pago
         if (error.status === 400) {
             console.log('Error 400 - verificando si es relacionado con estado del pago');
@@ -171,7 +176,7 @@ app.post('/api/payment/continue', async (req, res) => {
                 note: 'Verificar estado del pago manualmente'
             });
         }
-        
+
         // Para otros errores, devolver información detallada
         res.json({
             success: false,

@@ -1,6 +1,7 @@
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
+import "dotenv/config";
 import userRoutes from "./routes/userRoutes.js";
 import walletRoutes from "./routes/walletRoutes.js";
 import clientRoutes from "./routes/clientRoutes.js";
@@ -9,41 +10,41 @@ import adminRouter from "./routes/admin.js";
 
 const app = express();
 
-// Configuración de CORS
 app.use(cors({
   origin: [
-    'http://localhost:3000',  // Backend (si tienes frontend en otro puerto)
-    'http://localhost:3001',  // React dev server común
-    'http://localhost:5173',  // Vite dev server
-    'http://127.0.0.1:3000',
-    'http://127.0.0.1:3001'
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://localhost:5173",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:3001",
   ],
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-token']
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "x-token"],
 }));
 
-// Middleware para parsing JSON
 app.use(express.json());
 
-// Conexión a MongoDB
-mongoose.connect("mongodb+srv://adminTorism:66j5eR3eZrcSfpL@easytorism.wjso0ep.mongodb.net/")
-    .then(() => console.log("✅ Conectado a MongoDB"))
-    .catch(err => console.error("❌ Error de conexión:", err));
+const mongoUri = process.env.MONGODB_URI;
+if (!mongoUri) {
+  throw new Error("Falta MONGODB_URI. Copia backend/.env.example como backend/.env y configura la conexión.");
+}
 
-// Rutas
+mongoose.connect(mongoUri)
+  .then(() => console.log("Conectado a MongoDB"))
+  .catch((error) => console.error("Error de conexión a MongoDB:", error));
+
 app.use("/admin", adminRouter);
 app.use("/users", userRoutes);
 app.use("/wallets", walletRoutes);
 app.use("/clients", clientRoutes);
 app.use("/products", productRoutes);
 
-// Ruta de prueba para verificar CORS
-app.get("/api/health", (req, res) => {
-  res.json({ 
-    status: "OK", 
-    message: "Backend con CORS funcionando",
-    timestamp: new Date().toISOString()
+app.get("/api/health", (_request, response) => {
+  response.json({
+    status: "OK",
+    message: "Backend disponible",
+    timestamp: new Date().toISOString(),
   });
 });
 

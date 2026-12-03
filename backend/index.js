@@ -14,19 +14,20 @@ import {
     isFinalizedGrant,
 } from "@interledger/open-payments";
 import Readline from "readline";
+import "dotenv/config";
 
 (async () => {
     const client = await createAuthenticatedClient({
-        walletAddressUrl: "https://ilp.interledger-test.dev/jlflousd",
-        privateKey : 'private_cliente.key',
-        keyId: "df16d5e7-d5f5-4e11-9ab2-56df00346567"
+        walletAddressUrl: process.env.OPEN_PAYMENTS_CLIENT_WALLET_URL,
+        privateKey: process.env.OPEN_PAYMENTS_PRIVATE_KEY_PATH,
+        keyId: process.env.OPEN_PAYMENTS_KEY_ID
     });
 
     const sendingWalletAddress = await client.walletAddress.get({
-        url: "https://ilp.interledger-test.dev/522a2e4d",
+        url: process.env.OPEN_PAYMENTS_SENDING_WALLET_URL,
     });
     const receivingWalletAddress = await client.walletAddress.get({
-        url: "https://ilp.interledger-test.dev/mxnjlf",
+        url: process.env.OPEN_PAYMENTS_RECEIVING_WALLET_URL,
     });
 
     console.log(
@@ -68,7 +69,7 @@ import Readline from "readline";
                 assetCode: receivingWalletAddress.assetCode,
                 assetScale: receivingWalletAddress.assetScale,
                 value: "1500",
-            }, 
+            },
         }
     );
 

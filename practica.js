@@ -17,16 +17,16 @@ import readline from "readline/promises";
 
 (async () => {
   const client = await createAuthenticatedClient({
-    walletAddressUrl: "https://ilp.interledger-test.dev/clientleo", // Make sure the wallet address starts with https:// (not $), and has no trailing slashes
-    privateKey: "private.key",
-    keyId: "f0e9fb9c-3785-4782-8903-f45bdf45cb95",
+    walletAddressUrl: process.env.OPEN_PAYMENTS_CLIENT_WALLET_URL,
+    privateKey: process.env.OPEN_PAYMENTS_PRIVATE_KEY_PATH,
+    keyId: process.env.OPEN_PAYMENTS_KEY_ID,
   });
 
   const sendingWalletAddress = await client.walletAddress.get({
-    url: "https://ilp.interledger-test.dev/416cf5b0", // Make sure the wallet address starts with https:// (not $)
+    url: process.env.OPEN_PAYMENTS_SENDING_WALLET_URL,
   });
   const receivingWalletAddress = await client.walletAddress.get({
-    url: "https://ilp.interledger-test.dev/receiverleo", // Make sure the wallet address starts with https:// (not $)
+    url: process.env.OPEN_PAYMENTS_RECEIVING_WALLET_URL,
   });
 
   console.log(
